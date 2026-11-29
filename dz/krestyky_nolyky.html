@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Морська лагуна</title>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   :root {
     --sand-light: #f6e0b5;
@@ -15,8 +16,6 @@
     --sea-deep: #0b6e7d;
     --sea-mid: #169ab0;
     --sea-light: #4dd0e1;
-    --coral: #ff5e4d;
-    --pearl: #38e4d9;
     --gold: #ffd54f;
   }
 
@@ -125,7 +124,7 @@
     background: linear-gradient(180deg, #8b562e 0%, #683c1c 100%);
     border: 3px solid #c58c55;
     box-shadow: 0 8px 20px rgba(45, 24, 8, 0.42), inset 0 2px 4px rgba(255, 224, 178, 0.3);
-    min-height: 56px;
+    min-height: 58px;
     flex-shrink: 0;
   }
 
@@ -204,7 +203,7 @@
     transform: scale(1.15);
   }
 
-  /* === КНОПКИ ВЧИТЕЛЯ ТА ІНДИКАТОР ЗАМКА === */
+  /* === КНОПКИ ВЧИТЕЛЯ ТА ІНДИКАТОРИ === */
   .dock-controls {
     display: flex;
     align-items: center;
@@ -223,7 +222,6 @@
     align-items: center;
     justify-content: center;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), inset 0 1px 3px rgba(255, 224, 130, 0.35);
-    transition: transform 0.2s, opacity 0.25s;
   }
 
   .lock-badge.hidden {
@@ -231,18 +229,19 @@
   }
 
   .sync-indicator {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
     border-radius: 50%;
     background: #ffb74d;
     box-shadow: 0 0 10px #ffb74d;
-    border: 2px solid rgba(255,255,255,0.6);
+    border: 2px solid rgba(255,255,255,0.65);
     flex-shrink: 0;
+    transition: background 0.3s, box-shadow 0.3s;
   }
 
-  .sync-indicator.cloud {
+  .sync-indicator.connected {
     background: #4caf50;
-    box-shadow: 0 0 10px #69f0ae;
+    box-shadow: 0 0 12px #69f0ae;
   }
 
   .wood-btn {
@@ -289,6 +288,38 @@
     padding: 0;
   }
 
+  .big-start-btn {
+    height: 68px;
+    padding: 0 36px;
+    border-radius: 24px;
+    border: 3px solid #ffe082;
+    background: linear-gradient(180deg, #ff9e44 0%, #d85616 100%);
+    color: #fffdf7;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    box-shadow: 0 7px 0 #863109, 0 14px 28px rgba(45, 22, 5, 0.45);
+    transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    animation: btnPulse 2.4s ease-in-out infinite;
+  }
+
+  .big-start-btn:hover {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+  }
+
+  .big-start-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #863109;
+  }
+
+  @keyframes btnPulse {
+    0%, 100% { box-shadow: 0 7px 0 #863109, 0 14px 28px rgba(45, 22, 5, 0.45), 0 0 0 0 rgba(255, 213, 79, 0.55); }
+    50% { box-shadow: 0 7px 0 #863109, 0 14px 28px rgba(45, 22, 5, 0.45), 0 0 0 14px rgba(255, 213, 79, 0); }
+  }
+
   /* === СІТКА ІГРОВИХ ПОЛІВ === */
   .boards-arena {
     flex: 1;
@@ -320,7 +351,7 @@
     .boards-arena.count-4 { grid-template-columns: repeat(4, 1fr); }
   }
 
-  /* === ОКРЕМЕ ІГРОВЕ ПОЛЕ (ПЛІТ ІЗ ДЕРЕВА ТА ПІСКУ) === */
+  /* === ОКРЕМЕ ІГРОВЕ ПОЛЕ === */
   .board-raft {
     position: relative;
     width: 100%;
@@ -336,6 +367,9 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+  }
+
+  .board-raft.fresh-raft {
     animation: raftAppear 0.45s cubic-bezier(0.22, 1.25, 0.36, 1);
   }
 
@@ -364,7 +398,7 @@
       inset 0 3px 6px rgba(255, 226, 179, 0.35);
   }
 
-  /* === ШАПКА ПОЛЯ (ХТО ЗА КОГО ГРАЄ) === */
+  /* === ШАПКА ПОЛЯ === */
   .board-header {
     display: flex;
     align-items: center;
@@ -447,7 +481,7 @@
     transform: rotate(180deg) scale(0.92);
   }
 
-  /* === СІТКА 3x3 (ПІЩАНІ КОМІРКИ) === */
+  /* === СІТКА 3x3 === */
   .grid-wrap {
     position: relative;
     width: 100%;
@@ -491,7 +525,7 @@
     cursor: not-allowed;
   }
 
-  /* Живе наведення, яке бачать УСІ гравці */
+  /* Живе наведення */
   .cell.remote-hover::after {
     content: '';
     position: absolute;
@@ -518,6 +552,9 @@
     width: 82%;
     height: 82%;
     filter: drop-shadow(0 5px 5px rgba(68, 36, 10, 0.38));
+  }
+
+  .piece-svg.pop-in {
     animation: piecePop 0.42s cubic-bezier(0.22, 1.4, 0.36, 1);
   }
 
@@ -541,7 +578,6 @@
     100% { transform: scale(1.12) rotate(3deg); }
   }
 
-  /* Лінія перемоги */
   .win-svg-overlay {
     position: absolute;
     inset: 10px;
@@ -565,7 +601,6 @@
     to { stroke-dashoffset: 0; }
   }
 
-  /* Нічия — м'яка хвиля припливу */
   .draw-wave-overlay {
     position: absolute;
     inset: 0;
@@ -695,8 +730,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 18px;
-    opacity: 0.92;
+    gap: 28px;
   }
 
   .floating-shells {
@@ -722,12 +756,29 @@
 
   @keyframes shake {
     0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-6px) rotate(-6deg); }
-    75% { transform: translateX(6px) rotate(6deg); }
+    25% { transform: translateX(-6px) rotate(-5deg); }
+    75% { transform: translateX(6px) rotate(5deg); }
   }
 </style>
 </head>
 <body>
+
+  <!-- СПІЛЬНІ SVG-ГРАДІЄНТИ -->
+  <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <defs>
+      <radialGradient id="starGradShared" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#ff9e80"/>
+        <stop offset="55%" stop-color="#ff5252"/>
+        <stop offset="100%" stop-color="#b71c1c"/>
+      </radialGradient>
+      <linearGradient id="pearlRingShared" x1="15%" y1="10%" x2="85%" y2="90%">
+        <stop offset="0%" stop-color="#e0f7fa"/>
+        <stop offset="35%" stop-color="#4dd0e1"/>
+        <stop offset="75%" stop-color="#0097a7"/>
+        <stop offset="100%" stop-color="#006064"/>
+      </linearGradient>
+    </defs>
+  </svg>
 
   <!-- ЖИВИЙ СЮЖЕТНИЙ ФОН -->
   <div class="lagoon-bg">
@@ -782,32 +833,53 @@
             <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
           </svg>
         </div>
-        <div class="sync-indicator" id="syncDot" title="Локальний режим (для хмари додайте firebaseConfig)"></div>
+        <div class="sync-indicator" id="syncDot" title="Підключення..."></div>
       </div>
     </header>
 
     <main class="boards-arena" id="boardsArena"></main>
   </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, doc, setDoc, updateDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
+<script>
+(() => {
   // =========================================================================
-  // 1. НАЛАШТУВАННЯ FIREBASE (вставте свій конфіг з journal.html для гри онлайн)
+  // 1. ХМАРНА СИНХРОНІЗАЦІЯ ЧЕРЕЗ WEBSOCKET (ПРАЦЮЄ ОДРАЗУ НА ВСІХ ПРИСТРОЯХ)
   // =========================================================================
-  const FIREBASE_CONFIG = {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
-  };
-
-  const ROOM_DOC_ID = "lagoon_tictactoe_main";
+  const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+  const TOPIC_PREFIX = "olga10kvitnja/lagoon_ttt_v2/";
   const TEACHER_PING_INTERVAL_MS = 6000;
   const TEACHER_TIMEOUT_MS = 16000;
+
+  let mqttClient = null;
+
+  let myId = sessionStorage.getItem('ttt_player_id');
+  if (!myId) {
+    myId = 'p_' + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem('ttt_player_id', myId);
+  }
+
+  let myName = sessionStorage.getItem('ttt_player_name') || '';
+  let isTeacher = isTeacherName(myName);
+
+  function isTeacherName(name) {
+    const clean = (name || '').trim().toLowerCase();
+    return clean === 'вчитель' || clean === 'учитель';
+  }
+
+  const roomState = {
+    players: {},
+    boardsMap: {},
+    boardOrder: [],
+    teacherOnline: false,
+    teacherPing: 0
+  };
+
+  let lastSeenTeacherPingValue = 0;
+  let lastTeacherPingLocalTime = 0;
+  let lastKnownTeacherActive = false;
+  let teacherHeartbeatTimer = null;
+  let teacherWatchdogTimer = null;
+  let renderedBoardKey = '';
 
   // =========================================================================
   // 2. ЗВУКОВИЙ РУШІЙ (Web Audio API)
@@ -865,7 +937,6 @@
         playTone(420, 'triangle', 0.16, 0.15, 680, 0.08);
       },
       locked() {
-        // Глухий дерев'яний стукіт зачиненого замка
         playTone(170, 'triangle', 0.08, 0.18, 115, 0);
         playTone(130, 'triangle', 0.09, 0.14, 95, 0.07);
       }
@@ -873,20 +944,13 @@
   })();
 
   // =========================================================================
-  // 3. ВЛАСНА SVG-ГРАФІКА (ХРЕСТИК = МОРСЬКА ЗІРКА, НОЛИК = ПЕРЛИНОВА МУШЛЯ)
+  // 3. ВЛАСНА SVG-ГРАФІКА (X = МОРСЬКА ЗІРКА, O = ПЕРЛИНОВА МУШЛЯ)
   // =========================================================================
   function getStarfishXSvg(cls = "piece-svg") {
     return `
       <svg class="${cls}" viewBox="0 0 100 100" aria-label="X">
-        <defs>
-          <radialGradient id="starGrad" cx="40%" cy="35%" r="65%">
-            <stop offset="0%" stop-color="#ff9e80"/>
-            <stop offset="55%" stop-color="#ff5252"/>
-            <stop offset="100%" stop-color="#b71c1c"/>
-          </radialGradient>
-        </defs>
         <path d="M50 32 C56 26 74 8 84 16 C92 24 74 44 68 50 C74 56 92 76 84 84 C74 92 56 74 50 68 C44 74 26 92 16 84 C8 76 26 56 32 50 C26 44 8 24 16 16 C26 8 44 26 50 32 Z"
-              fill="url(#starGrad)" stroke="#7f1010" stroke-width="3.5" stroke-linejoin="round"/>
+              fill="url(#starGradShared)" stroke="#7f1010" stroke-width="3.5" stroke-linejoin="round"/>
         <circle cx="50" cy="50" r="6" fill="#ffd180"/>
         <circle cx="30" cy="30" r="3.5" fill="#ffccbc"/>
         <circle cx="22" cy="22" r="2.2" fill="#fff3e0"/>
@@ -903,16 +967,8 @@
   function getPearlOSvg(cls = "piece-svg") {
     return `
       <svg class="${cls}" viewBox="0 0 100 100" aria-label="O">
-        <defs>
-          <linearGradient id="pearlRing" x1="15%" y1="10%" x2="85%" y2="90%">
-            <stop offset="0%" stop-color="#e0f7fa"/>
-            <stop offset="35%" stop-color="#4dd0e1"/>
-            <stop offset="75%" stop-color="#0097a7"/>
-            <stop offset="100%" stop-color="#006064"/>
-          </linearGradient>
-        </defs>
         <circle cx="50" cy="50" r="34" fill="none" stroke="#004d56" stroke-width="20"/>
-        <circle cx="50" cy="50" r="34" fill="none" stroke="url(#pearlRing)" stroke-width="14.5"/>
+        <circle cx="50" cy="50" r="34" fill="none" stroke="url(#pearlRingShared)" stroke-width="14.5"/>
         <path d="M26 32 A34 34 0 0 1 62 18" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
         <circle cx="78" cy="34" r="5" fill="#fffde7" stroke="#00838f" stroke-width="1.5"/>
         <circle cx="23" cy="68" r="4" fill="#e0f7fa" stroke="#00838f" stroke-width="1.5"/>
@@ -921,80 +977,165 @@
   }
 
   // =========================================================================
-  // 4. СТАН, СИНХРОНІЗАЦІЯ ТА КОНТРОЛЬ ПРИСУТНОСТІ ВЧИТЕЛЯ
+  // 4. ПІДКЛЮЧЕННЯ MQTT ТА ПРИСУТНІСТЬ ВЧИТЕЛЯ
   // =========================================================================
-  const hasFirebase = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
-  let db = null;
-  let roomRef = null;
-  const localChannel = new BroadcastChannel('lagoon_ttt_sync_v1');
-  const LOCAL_STORAGE_KEY = 'lagoon_ttt_state_v1';
-
-  if (hasFirebase) {
-    const app = initializeApp(FIREBASE_CONFIG);
-    db = getFirestore(app);
-    roomRef = doc(db, "rooms", ROOM_DOC_ID);
-    const dot = document.getElementById('syncDot');
-    dot.classList.add('cloud');
-    dot.title = "Синхронізовано через хмару";
-  }
-
-  let myId = sessionStorage.getItem('ttt_player_id');
-  if (!myId) {
-    myId = 'p_' + Math.random().toString(36).slice(2, 10);
-    sessionStorage.setItem('ttt_player_id', myId);
-  }
-
-  let myName = sessionStorage.getItem('ttt_player_name') || '';
-  let isTeacher = myName.trim().toLowerCase() === 'вчитель';
-
-  let roomState = {
-    players: {},
-    boardsMap: {},
-    boardOrder: [],
-    teacherOnline: false,
-    teacherPing: 0,
-    updatedAt: 0
-  };
-
-  let prevStateSnapshot = null;
-  let lastSeenTeacherPingValue = 0;
-  let lastTeacherPingLocalTime = 0;
-  let lastKnownTeacherActive = false;
-  let teacherHeartbeatTimer = null;
-  let teacherWatchdogTimer = null;
-
   function isTeacherPresent() {
     if (isTeacher) return true;
     if (!roomState.teacherOnline) return false;
     return (Date.now() - lastTeacherPingLocalTime) < TEACHER_TIMEOUT_MS;
   }
 
+  function pub(subTopic, data, retain = true) {
+    if (!mqttClient || !mqttClient.connected) return;
+    const payload = (data === null || data === '') ? '' : JSON.stringify(data);
+    mqttClient.publish(TOPIC_PREFIX + subTopic, payload, { qos: 1, retain });
+  }
+
+  function connectCloud() {
+    const willConfig = isTeacher
+      ? {
+          topic: TOPIC_PREFIX + "teacher_status",
+          payload: JSON.stringify({ online: false, ping: 0 }),
+          qos: 1,
+          retain: true
+        }
+      : {
+          topic: TOPIC_PREFIX + "player/" + myId,
+          payload: "",
+          qos: 1,
+          retain: true
+        };
+
+    mqttClient = mqtt.connect(BROKER_URL, {
+      clientId: "lagoon_" + myId + "_" + Math.random().toString(36).slice(2, 6),
+      clean: true,
+      reconnectPeriod: 2000,
+      keepalive: 15,
+      will: willConfig
+    });
+
+    mqttClient.on('connect', () => {
+      const dot = document.getElementById('syncDot');
+      dot.classList.add('connected');
+      dot.title = "Синхронізовано онлайн";
+
+      mqttClient.subscribe(TOPIC_PREFIX + "#");
+
+      // Реєструємо себе в кімнаті
+      pub("player/" + myId, {
+        id: myId,
+        name: myName,
+        isTeacher,
+        joinedAt: Date.now()
+      }, true);
+
+      if (isTeacher) {
+        startTeacherHeartbeat();
+      } else {
+        startStudentWatchdog();
+      }
+    });
+
+    mqttClient.on('offline', () => {
+      const dot = document.getElementById('syncDot');
+      dot.classList.remove('connected');
+      dot.title = "Перепідключення...";
+    });
+
+    mqttClient.on('message', (topic, messageBuf) => {
+      const sub = topic.slice(TOPIC_PREFIX.length);
+      const raw = messageBuf.toString();
+
+      // 1) Статус присутності вчителя
+      if (sub === "teacher_status") {
+        if (!raw) return;
+        try {
+          const st = JSON.parse(raw);
+          roomState.teacherOnline = Boolean(st.online);
+          if (!st.online) {
+            lastTeacherPingLocalTime = 0;
+          } else if (st.ping && st.ping !== lastSeenTeacherPingValue) {
+            lastSeenTeacherPingValue = st.ping;
+            if (Math.abs(Date.now() - st.ping) < TEACHER_TIMEOUT_MS * 3 || lastTeacherPingLocalTime > 0) {
+              lastTeacherPingLocalTime = Date.now();
+            }
+          }
+          syncLockUI();
+        } catch (_) {}
+        return;
+      }
+
+      // 2) Гравці
+      if (sub.startsWith("player/")) {
+        const pid = sub.slice("player/".length);
+        if (!raw) {
+          delete roomState.players[pid];
+        } else {
+          try {
+            roomState.players[pid] = JSON.parse(raw);
+          } catch (_) {}
+        }
+        renderPlayersBar();
+        return;
+      }
+
+      // 3) Порядок полів
+      if (sub === "meta") {
+        if (!raw) return;
+        try {
+          const meta = JSON.parse(raw);
+          roomState.boardOrder = Array.isArray(meta.boardOrder) ? meta.boardOrder : [];
+          renderBoards(true);
+        } catch (_) {}
+        return;
+      }
+
+      // 4) Окреме ігрове поле
+      if (sub.startsWith("board/")) {
+        const bid = sub.slice("board/".length);
+        const prevBoard = roomState.boardsMap[bid];
+        if (!raw) {
+          delete roomState.boardsMap[bid];
+          renderBoards(true);
+          return;
+        }
+        try {
+          const nextBoard = JSON.parse(raw);
+          roomState.boardsMap[bid] = nextBoard;
+          handleBoardUpdated(bid, prevBoard, nextBoard);
+        } catch (_) {}
+        return;
+      }
+
+      // 5) Живе наведення курсора (без перемальовування сітки)
+      if (sub.startsWith("hover/")) {
+        const bid = sub.slice("hover/".length);
+        if (!raw) return;
+        try {
+          const h = JSON.parse(raw);
+          applyRemoteHoverDOM(bid, h.cellIdx, h.turn);
+        } catch (_) {}
+      }
+    });
+
+    const handleLeave = () => {
+      if (isTeacher) {
+        pub("teacher_status", { online: false, ping: 0 }, true);
+        pub("player/" + myId, "", true);
+      } else {
+        pub("player/" + myId, "", true);
+      }
+    };
+    window.addEventListener('beforeunload', handleLeave);
+    window.addEventListener('pagehide', handleLeave);
+  }
+
   function startTeacherHeartbeat() {
     if (!isTeacher) return;
-    const sendPing = () => {
-      patchRoom({
-        teacherOnline: true,
-        teacherPing: Date.now()
-      });
-    };
+    const sendPing = () => pub("teacher_status", { online: true, ping: Date.now() }, true);
     sendPing();
     clearInterval(teacherHeartbeatTimer);
     teacherHeartbeatTimer = setInterval(sendPing, TEACHER_PING_INTERVAL_MS);
-
-    const markOffline = () => {
-      if (!isTeacher) return;
-      if (hasFirebase) {
-        updateDoc(roomRef, { teacherOnline: false, updatedAt: Date.now() }).catch(() => {});
-      } else {
-        const next = structuredClone(roomState);
-        next.teacherOnline = false;
-        next.updatedAt = Date.now();
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-        localChannel.postMessage(next);
-      }
-    };
-    window.addEventListener('beforeunload', markOffline);
-    window.addEventListener('pagehide', markOffline);
   }
 
   function startStudentWatchdog() {
@@ -1003,70 +1144,17 @@
     teacherWatchdogTimer = setInterval(() => {
       const nowActive = isTeacherPresent();
       if (nowActive !== lastKnownTeacherActive) {
-        lastKnownTeacherActive = nowActive;
-        renderPlayersBar();
-        renderBoards();
-        updateLockBadge();
+        syncLockUI();
       }
     }, 2000);
   }
 
-  async function ensureRoomExists() {
-    if (hasFirebase) {
-      await setDoc(roomRef, { updatedAt: Date.now() }, { merge: true });
-    } else {
-      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (saved) {
-        try { roomState = JSON.parse(saved); } catch (_) {}
-      }
-    }
-  }
-
-  async function patchRoom(updates) {
-    if (hasFirebase) {
-      await updateDoc(roomRef, { ...updates, updatedAt: Date.now() });
-    } else {
-      const next = structuredClone(roomState);
-      for (const [k, v] of Object.entries(updates)) {
-        const parts = k.split('.');
-        let cur = next;
-        for (let i = 0; i < parts.length - 1; i++) {
-          if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
-          cur = cur[parts[i]];
-        }
-        const lastKey = parts[parts.length - 1];
-        if (v === '__DELETE__') delete cur[lastKey];
-        else cur[lastKey] = v;
-      }
-      next.updatedAt = Date.now();
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-      localChannel.postMessage(next);
-      handleIncomingState(next);
-    }
-  }
-
-  function subscribeRoom() {
-    if (hasFirebase) {
-      onSnapshot(roomRef, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          handleIncomingState({
-            players: data.players || {},
-            boardsMap: data.boardsMap || {},
-            boardOrder: data.boardOrder || [],
-            teacherOnline: Boolean(data.teacherOnline),
-            teacherPing: data.teacherPing || 0,
-            updatedAt: data.updatedAt || 0
-          });
-        }
-      });
-    } else {
-      localChannel.onmessage = (e) => handleIncomingState(e.data);
-      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (saved) {
-        try { handleIncomingState(JSON.parse(saved)); } catch (_) {}
-      }
-    }
+  function syncLockUI() {
+    const active = isTeacherPresent();
+    lastKnownTeacherActive = active;
+    updateLockBadge();
+    renderPlayersBar();
+    renderBoards(false);
   }
 
   // =========================================================================
@@ -1098,7 +1186,7 @@
     return a;
   }
 
-  async function teacherGeneratePairs() {
+  function teacherGeneratePairs() {
     if (!isTeacher) return;
 
     const allPlayers = Object.values(roomState.players || {});
@@ -1106,13 +1194,20 @@
     const teacherObj = allPlayers.find(p => p.isTeacher) || { id: myId, name: myName, isTeacher: true };
 
     if (students.length === 0) {
-      const btn = document.getElementById('btnShuffle');
-      if (btn) {
-        btn.classList.remove('shake-anim');
-        void btn.offsetWidth;
-        btn.classList.add('shake-anim');
-      }
+      AudioFX.locked();
+      const targets = [document.getElementById('btnShuffle'), document.getElementById('bigStartBtn'), document.getElementById('playersStrip')];
+      targets.forEach(el => {
+        if (!el) return;
+        el.classList.remove('shake-anim');
+        void el.offsetWidth;
+        el.classList.add('shake-anim');
+      });
       return;
+    }
+
+    // Очищаємо старі поля в хмарі
+    for (const oldId of (roomState.boardOrder || [])) {
+      pub("board/" + oldId, "", true);
     }
 
     const pool = [...students];
@@ -1120,15 +1215,15 @@
       pool.push(teacherObj);
     }
 
-    const newBoardsMap = {};
     const newOrder = [];
+    const stamp = Date.now().toString(36);
     let idx = 0;
 
     for (let i = 0; i < pool.length; i += 2) {
       const pair = Math.random() < 0.5 ? [pool[i], pool[i + 1]] : [pool[i + 1], pool[i]];
-      const boardId = 'b_' + Date.now().toString(36) + '_' + idx;
+      const boardId = 'b_' + stamp + '_' + idx;
       newOrder.push(boardId);
-      newBoardsMap[boardId] = {
+      const boardObj = {
         id: boardId,
         playerX: { id: pair[0].id, name: pair[0].name },
         playerO: { id: pair[1].id, name: pair[1].name },
@@ -1136,21 +1231,18 @@
         turn: 'X',
         winner: null,
         winLine: null,
-        hoverCell: null,
         round: 1,
         lastMoveIdx: null
       };
+      pub("board/" + boardId, boardObj, true);
       idx++;
     }
 
     AudioFX.shuffle();
-    await patchRoom({
-      boardsMap: newBoardsMap,
-      boardOrder: newOrder
-    });
+    pub("meta", { boardOrder: newOrder }, true);
   }
 
-  async function teacherResetSingleBoard(boardId) {
+  function teacherResetSingleBoard(boardId) {
     if (!isTeacher) return;
     const b = roomState.boardsMap[boardId];
     if (!b) return;
@@ -1160,45 +1252,39 @@
       turn: (b.round % 2 === 0) ? 'X' : 'O',
       winner: null,
       winLine: null,
-      hoverCell: null,
       round: (b.round || 1) + 1,
       lastMoveIdx: null
     };
     AudioFX.reset();
-    await patchRoom({ [`boardsMap.${boardId}`]: nextBoard });
+    pub("board/" + boardId, nextBoard, true);
   }
 
-  async function teacherResetAllBoards() {
+  function teacherResetAllBoards() {
     if (!isTeacher) return;
     const order = roomState.boardOrder || [];
     if (order.length === 0) {
-      await teacherGeneratePairs();
+      teacherGeneratePairs();
       return;
     }
-    const updates = {};
+    AudioFX.reset();
     for (const boardId of order) {
       const b = roomState.boardsMap[boardId];
       if (!b) continue;
-      updates[`boardsMap.${boardId}`] = {
+      pub("board/" + boardId, {
         ...b,
         cells: Array(9).fill(null),
         turn: (b.round % 2 === 0) ? 'X' : 'O',
         winner: null,
         winLine: null,
-        hoverCell: null,
         round: (b.round || 1) + 1,
         lastMoveIdx: null
-      };
+      }, true);
     }
-    AudioFX.reset();
-    await patchRoom(updates);
   }
 
-  async function teacherRemovePlayer(targetId) {
+  function teacherRemovePlayer(targetId) {
     if (!isTeacher || targetId === myId) return;
-    await patchRoom({
-      [`players.${targetId}`]: hasFirebase ? deleteField() : '__DELETE__'
-    });
+    pub("player/" + targetId, "", true);
   }
 
   function isMyTurnOnBoard(b) {
@@ -1209,7 +1295,7 @@
     return false;
   }
 
-  async function makeMove(boardId, cellIdx) {
+  function makeMove(boardId, cellIdx) {
     if (!isTeacherPresent()) {
       AudioFX.locked();
       const lockEl = document.getElementById('lockBadge');
@@ -1235,11 +1321,11 @@
       turn: b.turn === 'X' ? 'O' : 'X',
       winner,
       winLine,
-      hoverCell: null,
       lastMoveIdx: cellIdx
     };
 
-    await patchRoom({ [`boardsMap.${boardId}`]: updated });
+    pub("hover/" + boardId, { cellIdx: null, turn: b.turn }, false);
+    pub("board/" + boardId, updated, true);
   }
 
   let lastHoverSent = 0;
@@ -1251,11 +1337,28 @@
     const key = `${boardId}:${cellIdx}`;
     const now = Date.now();
     if (key === lastHoverKey) return;
-    if (cellIdx !== null && now - lastHoverSent < 140) return;
+    if (cellIdx !== null && now - lastHoverSent < 100) return;
 
     lastHoverKey = key;
     lastHoverSent = now;
-    patchRoom({ [`boardsMap.${boardId}.hoverCell`]: cellIdx });
+    pub("hover/" + boardId, { cellIdx, turn: b.turn }, false);
+  }
+
+  function applyRemoteHoverDOM(boardId, cellIdx, turn) {
+    if (!isTeacherPresent()) return;
+    const grid = document.querySelector(`.grid-wrap[data-grid-board="${boardId}"]`);
+    if (!grid) return;
+    grid.querySelectorAll('.cell').forEach(el => {
+      el.classList.remove('remote-hover', 'remote-hover-x');
+    });
+    if (cellIdx === null || cellIdx === undefined) return;
+    const b = roomState.boardsMap[boardId];
+    if (!b || b.winner || b.cells[cellIdx] !== null) return;
+    const target = grid.querySelector(`.cell[data-cell="${cellIdx}"]`);
+    if (target) {
+      target.classList.add('remote-hover');
+      if (turn === 'X') target.classList.add('remote-hover-x');
+    }
   }
 
   // =========================================================================
@@ -1282,45 +1385,35 @@
     }
   }
 
-  function triggerBoardSoundsAndFX(prev, next) {
-    if (!prev) return;
-    const order = next.boardOrder || [];
-    for (const id of order) {
-      const oldB = prev.boardsMap?.[id];
-      const newB = next.boardsMap?.[id];
-      if (!oldB || !newB) continue;
+  function handleBoardUpdated(boardId, oldB, newB) {
+    const oldCount = oldB ? oldB.cells.filter(Boolean).length : 0;
+    const newCount = newB.cells.filter(Boolean).length;
+    const isNewMove = Boolean(oldB) && newCount > oldCount && newB.lastMoveIdx !== null;
 
-      const oldCount = oldB.cells.filter(Boolean).length;
-      const newCount = newB.cells.filter(Boolean).length;
+    renderBoards(false, isNewMove ? { boardId, cellIdx: newB.lastMoveIdx } : null);
 
-      if (newCount > oldCount && newB.lastMoveIdx !== null) {
-        const piece = newB.cells[newB.lastMoveIdx];
-        if (newB.winner === 'X' || newB.winner === 'O') {
-          AudioFX.win();
-        } else if (newB.winner === 'draw') {
-          AudioFX.draw();
-        } else if (piece === 'X') {
-          AudioFX.placeX();
-        } else {
-          AudioFX.placeO();
-        }
+    if (isNewMove) {
+      const piece = newB.cells[newB.lastMoveIdx];
+      if (newB.winner === 'X' || newB.winner === 'O') AudioFX.win();
+      else if (newB.winner === 'draw') AudioFX.draw();
+      else if (piece === 'X') AudioFX.placeX();
+      else AudioFX.placeO();
 
-        requestAnimationFrame(() => {
-          const cellEl = document.querySelector(`[data-board="${id}"][data-cell="${newB.lastMoveIdx}"]`);
-          if (cellEl) {
-            const rect = cellEl.getBoundingClientRect();
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            if (newB.winner === 'X' || newB.winner === 'O') {
-              spawnParticles(cx, cy, ['#ffd54f', '#ff7043', '#4dd0e1', '#fff59d'], 32);
-            } else if (piece === 'X') {
-              spawnParticles(cx, cy, ['#ff7043', '#ffd180', '#ff5252'], 16);
-            } else {
-              spawnParticles(cx, cy, ['#4dd0e1', '#e0f7fa', '#26c6da'], 16);
-            }
+      requestAnimationFrame(() => {
+        const cellEl = document.querySelector(`[data-board="${boardId}"][data-cell="${newB.lastMoveIdx}"]`);
+        if (cellEl) {
+          const rect = cellEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          if (newB.winner === 'X' || newB.winner === 'O') {
+            spawnParticles(cx, cy, ['#ffd54f', '#ff7043', '#4dd0e1', '#fff59d'], 32);
+          } else if (piece === 'X') {
+            spawnParticles(cx, cy, ['#ff7043', '#ffd180', '#ff5252'], 16);
+          } else {
+            spawnParticles(cx, cy, ['#4dd0e1', '#e0f7fa', '#26c6da'], 16);
           }
-        });
-      }
+        }
+      });
     }
   }
 
@@ -1341,11 +1434,7 @@
   function updateLockBadge() {
     const lockEl = document.getElementById('lockBadge');
     if (!lockEl) return;
-    if (isTeacherPresent()) {
-      lockEl.classList.add('hidden');
-    } else {
-      lockEl.classList.remove('hidden');
-    }
+    lockEl.classList.toggle('hidden', isTeacherPresent());
   }
 
   function renderPlayersBar() {
@@ -1417,10 +1506,13 @@
     updateLockBadge();
   }
 
-  function renderBoards() {
+  function renderBoards(animateRafts = false, freshPiece = null) {
     const arena = document.getElementById('boardsArena');
-    const order = roomState.boardOrder || [];
+    const order = (roomState.boardOrder || []).filter(id => Boolean(roomState.boardsMap[id]));
     const teacherActive = isTeacherPresent();
+    const nextBoardKey = order.join(',');
+    const isFreshLayout = animateRafts && nextBoardKey !== renderedBoardKey;
+    renderedBoardKey = nextBoardKey;
 
     arena.className = 'boards-arena' + (teacherActive ? '' : ' locked-arena');
 
@@ -1432,8 +1524,24 @@
             ${getStarfishXSvg('')}
             ${getPearlOSvg('')}
           </div>
+          ${isTeacher ? `
+            <button class="big-start-btn" id="bigStartBtn" aria-label="Поділити на пари">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 20 12 5 21 5 3"></polygon>
+              </svg>
+            </button>
+          ` : ''}
         </div>
       `;
+      const bigBtn = document.getElementById('bigStartBtn');
+      if (bigBtn) bigBtn.addEventListener('click', teacherGeneratePairs);
       return;
     }
 
@@ -1442,8 +1550,6 @@
 
     arena.innerHTML = order.map(boardId => {
       const b = roomState.boardsMap[boardId];
-      if (!b) return '';
-
       const isMyBoard = b.playerX.id === myId || b.playerO.id === myId;
       const canPlayNow = isMyTurnOnBoard(b);
       const xActive = teacherActive && !b.winner && b.turn === 'X';
@@ -1463,13 +1569,13 @@
 
       const cellsHtml = b.cells.map((val, idx) => {
         const isWinCell = b.winLine && b.winLine.includes(idx);
-        const isRemoteHover = teacherActive && !val && !b.winner && b.hoverCell === idx;
-        const hoverClass = isRemoteHover ? (b.turn === 'X' ? 'remote-hover remote-hover-x' : 'remote-hover') : '';
         const playableClass = (!val && canPlayNow) ? 'can-play' : '';
-        const pieceHtml = val === 'X' ? getStarfishXSvg() : (val === 'O' ? getPearlOSvg() : '');
+        const isPopping = freshPiece && freshPiece.boardId === boardId && freshPiece.cellIdx === idx;
+        const pieceCls = isPopping ? 'piece-svg pop-in' : 'piece-svg';
+        const pieceHtml = val === 'X' ? getStarfishXSvg(pieceCls) : (val === 'O' ? getPearlOSvg(pieceCls) : '');
 
         return `
-          <div class="cell ${playableClass} ${hoverClass} ${isWinCell ? 'win-cell' : ''}"
+          <div class="cell ${playableClass} ${isWinCell ? 'win-cell' : ''}"
                data-board="${boardId}" data-cell="${idx}">
             ${pieceHtml}
           </div>
@@ -1477,7 +1583,7 @@
       }).join('');
 
       return `
-        <section class="board-raft ${isMyBoard ? 'my-board' : ''}">
+        <section class="board-raft ${isMyBoard ? 'my-board' : ''} ${isFreshLayout ? 'fresh-raft' : ''}">
           <div class="board-header">
             <div class="pair-badges">
               <div class="role-badge ${xActive ? 'active-turn' : ''} ${b.winner === 'X' ? 'winner-badge' : ''}">
@@ -1525,30 +1631,6 @@
     }
   }
 
-  function handleIncomingState(newState) {
-    if (!newState) return;
-
-    // Оновлення локального таймера присутності вчителя (стійко до різниці годинників)
-    if (!newState.teacherOnline) {
-      lastTeacherPingLocalTime = 0;
-    } else if (newState.teacherPing && newState.teacherPing !== lastSeenTeacherPingValue) {
-      const isInitialLoad = prevStateSnapshot === null;
-      lastSeenTeacherPingValue = newState.teacherPing;
-      if (!isInitialLoad || Math.abs(Date.now() - newState.teacherPing) < TEACHER_TIMEOUT_MS * 2) {
-        lastTeacherPingLocalTime = Date.now();
-      }
-    }
-
-    triggerBoardSoundsAndFX(prevStateSnapshot, newState);
-    prevStateSnapshot = structuredClone(newState);
-    roomState = newState;
-    lastKnownTeacherActive = isTeacherPresent();
-
-    updateLockBadge();
-    renderPlayersBar();
-    renderBoards();
-  }
-
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, s => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1560,31 +1642,15 @@
   // =========================================================================
   document.getElementById('loginEmblem').innerHTML = getStarfishXSvg('') + getPearlOSvg('');
 
-  async function enterGame(name) {
+  function enterGame(name) {
     myName = name.trim();
-    isTeacher = myName.toLowerCase() === 'вчитель';
+    isTeacher = isTeacherName(myName);
     sessionStorage.setItem('ttt_player_name', myName);
 
     document.getElementById('loginOverlay').classList.add('hidden');
     renderTeacherControls();
-
-    await ensureRoomExists();
-    subscribeRoom();
-
-    await patchRoom({
-      [`players.${myId}`]: {
-        id: myId,
-        name: myName,
-        isTeacher,
-        joinedAt: Date.now()
-      }
-    });
-
-    if (isTeacher) {
-      startTeacherHeartbeat();
-    } else {
-      startStudentWatchdog();
-    }
+    renderBoards(false);
+    connectCloud();
   }
 
   document.getElementById('loginForm').addEventListener('submit', (e) => {
@@ -1597,6 +1663,7 @@
   if (myName) {
     enterGame(myName);
   }
+})();
 </script>
 </body>
 </html>
