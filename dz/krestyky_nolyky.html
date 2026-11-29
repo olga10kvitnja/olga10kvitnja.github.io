@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Морська лагуна</title>
+<style>
+  :root {
+    --sand-light: #f6e0b5;
+    --sand-mid: #e6c280;
+    --sand-dark: #c99b56;
+    --wood-light: #a66c3e;
+    --wood-mid: #7d4b26;
+    --wood-dark: #4f2d14;
+    --sea-deep: #0b6e7d;
+    --sea-mid: #169ab0;
+    --sea-light: #4dd0e1;
+    --coral: #ff5e4d;
+    --pearl: #38e4d9;
+    --gold: #ffd54f;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+    background: var(--sea-deep);
+    color: #fff8eb;
+  }
+
+  /* === ЖИВИЙ СЮЖЕТНИЙ ФОН: МОРСЬКА ЛАГУНА === */
+  .lagoon-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 55%, #f5dfa8 0%, #e7c482 48%, #d4a65e 74%, #219fb3 88%, #0c6e80 100%);
+    overflow: hidden;
+  }
+
+  .sand-texture {
+    position: absolute;
+    inset: 0;
+    opacity: 0.25;
+    background-image:
+      radial-gradient(#8c5e2a 0.8px, transparent 0.8px),
+      radial-gradient(#fff6dc 0.8px, transparent 0.8px);
+    background-size: 26px 26px;
+    background-position: 0 0, 13px 13px;
+    pointer-events: none;
+  }
+
+  .wave-layer {
+    position: absolute;
+    left: -10%;
+    width: 120%;
+    height: 130px;
+    pointer-events: none;
+  }
+
+  .wave-top {
+    top: -18px;
+    animation: waveDriftTop 7s ease-in-out infinite alternate;
+  }
+
+  .wave-bottom {
+    bottom: -18px;
+    transform: rotate(180deg);
+    animation: waveDriftBottom 8.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes waveDriftTop {
+    0% { transform: translateX(-2%) translateY(0px); }
+    100% { transform: translateX(2.5%) translateY(10px); }
+  }
+
+  @keyframes waveDriftBottom {
+    0% { transform: rotate(180deg) translateX(-2.5%) translateY(0px); }
+    100% { transform: rotate(180deg) translateX(2%) translateY(12px); }
+  }
+
+  .sun-shimmer {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 20% 20%, rgba(255, 248, 210, 0.25), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(255, 240, 180, 0.18), transparent 45%);
+    animation: shimmerPulse 6s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  @keyframes shimmerPulse {
+    0% { opacity: 0.6; }
+    100% { opacity: 1; }
+  }
+
+  /* === ОСНОВНИЙ КОНТЕЙНЕР === */
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 22px 16px;
+    gap: 10px;
+  }
+
+  /* === ВЕРХНЯ ПАНЕЛЬ (ДЕРЕВ'ЯНИЙ ПІРС) === */
+  .dock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 8px 16px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #8b562e 0%, #683c1c 100%);
+    border: 3px solid #c58c55;
+    box-shadow: 0 8px 20px rgba(45, 24, 8, 0.42), inset 0 2px 4px rgba(255, 224, 178, 0.3);
+    min-height: 56px;
+    flex-shrink: 0;
+  }
+
+  .players-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .player-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #258999 0%, #155c6b 100%);
+    border: 2px solid #72e0ec;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fffaf0;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s, opacity 0.25s;
+  }
+
+  .player-chip.is-teacher {
+    background: linear-gradient(135deg, #d9822b 0%, #9e4f12 100%);
+    border-color: #ffe082;
+  }
+
+  .player-chip.is-offline {
+    opacity: 0.45;
+    filter: grayscale(0.5);
+  }
+
+  .player-chip.is-me {
+    box-shadow: 0 0 0 2px #ffd54f, 0 4px 10px rgba(0,0,0,0.3);
+  }
+
+  .online-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #69f0ae;
+    box-shadow: 0 0 8px #69f0ae;
+  }
+
+  .player-chip.is-offline .online-dot {
+    background: #cfd8dc;
+    box-shadow: none;
+  }
+
+  .kick-btn {
+    border: none;
+    background: rgba(0,0,0,0.28);
+    color: #ffd1c7;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1;
+    padding: 0;
+    margin-left: 2px;
+    transition: background 0.15s, transform 0.15s;
+  }
+
+  .kick-btn:hover {
+    background: #e53935;
+    color: #fff;
+    transform: scale(1.15);
+  }
+
+  /* === КНОПКИ ВЧИТЕЛЯ ТА ІНДИКАТОР ЗАМКА === */
+  .dock-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .lock-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #5d3a1a 0%, #3d240e 100%);
+    border: 2px solid #ffd54f;
+    color: #ffd54f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), inset 0 1px 3px rgba(255, 224, 130, 0.35);
+    transition: transform 0.2s, opacity 0.25s;
+  }
+
+  .lock-badge.hidden {
+    display: none;
+  }
+
+  .sync-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffb74d;
+    box-shadow: 0 0 10px #ffb74d;
+    border: 2px solid rgba(255,255,255,0.6);
+    flex-shrink: 0;
+  }
+
+  .sync-indicator.cloud {
+    background: #4caf50;
+    box-shadow: 0 0 10px #69f0ae;
+  }
+
+  .wood-btn {
+    position: relative;
+    border: 2px solid #ffd89b;
+    background: linear-gradient(180deg, #ff9947 0%, #d95d1e 100%);
+    color: #fffdf7;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: 0 4px 0 #8a340b, 0 6px 12px rgba(0,0,0,0.3);
+    transition: transform 0.12s, box-shadow 0.12s, filter 0.15s;
+  }
+
+  .wood-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .wood-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #8a340b, 0 2px 6px rgba(0,0,0,0.3);
+  }
+
+  .wood-btn.teal {
+    background: linear-gradient(180deg, #26c6da 0%, #00838f 100%);
+    border-color: #b2ebf2;
+    box-shadow: 0 4px 0 #004d56, 0 6px 12px rgba(0,0,0,0.3);
+  }
+
+  .wood-btn.teal:active {
+    box-shadow: 0 1px 0 #004d56;
+  }
+
+  .wood-btn.icon-only {
+    width: 42px;
+    padding: 0;
+  }
+
+  /* === СІТКА ІГРОВИХ ПОЛІВ === */
+  .boards-arena {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    gap: 16px;
+    align-items: center;
+    justify-items: center;
+    padding: 4px 8px;
+    overflow-y: auto;
+    transition: filter 0.35s ease;
+  }
+
+  .boards-arena.locked-arena {
+    filter: saturate(0.72) brightness(0.95);
+  }
+
+  .boards-arena.count-1 { grid-template-columns: 1fr; }
+  .boards-arena.count-2 { grid-template-columns: repeat(2, 1fr); }
+  .boards-arena.count-3 { grid-template-columns: repeat(3, 1fr); }
+  .boards-arena.count-4 { grid-template-columns: repeat(2, 1fr); }
+  .boards-arena.count-5,
+  .boards-arena.count-6 { grid-template-columns: repeat(3, 1fr); }
+  .boards-arena.count-7,
+  .boards-arena.count-8 { grid-template-columns: repeat(4, 1fr); }
+  .boards-arena.count-many { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+
+  @media (min-width: 1450px) {
+    .boards-arena.count-4 { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* === ОКРЕМЕ ІГРОВЕ ПОЛЕ (ПЛІТ ІЗ ДЕРЕВА ТА ПІСКУ) === */
+  .board-raft {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    background: linear-gradient(160deg, #9c6234 0%, #6f401c 55%, #552e12 100%);
+    border-radius: 28px;
+    padding: 12px 14px 14px;
+    border: 4px solid #cf995e;
+    box-shadow:
+      0 14px 28px rgba(42, 22, 7, 0.45),
+      inset 0 3px 6px rgba(255, 226, 179, 0.35),
+      inset 0 -4px 10px rgba(34, 16, 4, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: raftAppear 0.45s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+
+  .boards-arena.count-1 .board-raft { max-width: 500px; }
+  .boards-arena.count-2 .board-raft { max-width: 470px; }
+  .boards-arena.count-5 .board-raft,
+  .boards-arena.count-6 .board-raft { max-width: 360px; }
+  .boards-arena.count-7 .board-raft,
+  .boards-arena.count-8 .board-raft { max-width: 320px; }
+
+  @keyframes raftAppear {
+    0% { opacity: 0; transform: scale(0.84) translateY(20px) rotate(-1.5deg); }
+    100% { opacity: 1; transform: scale(1) translateY(0) rotate(0); }
+  }
+
+  .board-raft.my-board {
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 16px 32px rgba(42, 22, 7, 0.55),
+      inset 0 3px 6px rgba(255, 226, 179, 0.45);
+  }
+
+  .boards-arena.locked-arena .board-raft.my-board {
+    box-shadow:
+      0 14px 28px rgba(42, 22, 7, 0.45),
+      inset 0 3px 6px rgba(255, 226, 179, 0.35);
+  }
+
+  /* === ШАПКА ПОЛЯ (ХТО ЗА КОГО ГРАЄ) === */
+  .board-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 4px;
+  }
+
+  .pair-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .role-badge {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 14px;
+    background: rgba(34, 18, 7, 0.48);
+    border: 2px solid rgba(255, 219, 168, 0.25);
+    transition: all 0.25s ease;
+  }
+
+  .role-badge.active-turn {
+    background: linear-gradient(135deg, rgba(255, 213, 79, 0.32), rgba(255, 138, 61, 0.32));
+    border-color: #ffd54f;
+    box-shadow: 0 0 14px rgba(255, 213, 79, 0.55);
+    transform: scale(1.03);
+  }
+
+  .role-badge.winner-badge {
+    background: linear-gradient(135deg, rgba(105, 240, 174, 0.35), rgba(255, 213, 79, 0.4));
+    border-color: #69f0ae;
+    box-shadow: 0 0 18px rgba(105, 240, 174, 0.7);
+  }
+
+  .role-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .role-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff6e5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .board-reset-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #b2ebf2;
+    background: linear-gradient(180deg, #26c6da 0%, #00838f 100%);
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 0 #004d56;
+    transition: transform 0.25s, filter 0.15s;
+  }
+
+  .board-reset-btn:hover {
+    filter: brightness(1.12);
+    transform: rotate(90deg);
+  }
+
+  .board-reset-btn:active {
+    transform: rotate(180deg) scale(0.92);
+  }
+
+  /* === СІТКА 3x3 (ПІЩАНІ КОМІРКИ) === */
+  .grid-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    padding: 10px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #f3d79e 0%, #dfb46b 100%);
+    box-shadow: inset 0 5px 14px rgba(82, 47, 15, 0.45);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 9px;
+  }
+
+  .cell {
+    position: relative;
+    border-radius: 16px;
+    background: radial-gradient(circle at 35% 30%, #f7e4bc 0%, #e4be7b 65%, #cfa056 100%);
+    box-shadow:
+      inset 0 4px 8px rgba(102, 62, 18, 0.38),
+      inset 0 -2px 5px rgba(255, 245, 220, 0.65),
+      0 2px 4px rgba(82, 47, 15, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+    overflow: hidden;
+  }
+
+  .cell.can-play {
+    cursor: pointer;
+  }
+
+  .cell.can-play:hover {
+    filter: brightness(1.06);
+    transform: scale(0.98);
+  }
+
+  .boards-arena.locked-arena .cell {
+    cursor: not-allowed;
+  }
+
+  /* Живе наведення, яке бачать УСІ гравці */
+  .cell.remote-hover::after {
+    content: '';
+    position: absolute;
+    inset: 14%;
+    border-radius: 50%;
+    border: 3px dashed rgba(22, 154, 176, 0.85);
+    background: radial-gradient(circle, rgba(77, 208, 225, 0.35), transparent 70%);
+    animation: rippleAim 0.9s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .cell.remote-hover-x::after {
+    border-color: rgba(255, 94, 77, 0.85);
+    background: radial-gradient(circle, rgba(255, 112, 67, 0.32), transparent 70%);
+  }
+
+  @keyframes rippleAim {
+    0% { transform: scale(0.75); opacity: 0.95; }
+    50% { transform: scale(1.04); opacity: 0.55; }
+    100% { transform: scale(0.75); opacity: 0.95; }
+  }
+
+  .piece-svg {
+    width: 82%;
+    height: 82%;
+    filter: drop-shadow(0 5px 5px rgba(68, 36, 10, 0.38));
+    animation: piecePop 0.42s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  @keyframes piecePop {
+    0% { transform: scale(0.15) rotate(-25deg); opacity: 0; }
+    65% { transform: scale(1.12) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .cell.win-cell {
+    background: radial-gradient(circle, #fff3b0 0%, #ffd166 70%, #f4a261 100%);
+    box-shadow: 0 0 18px rgba(255, 213, 79, 0.9), inset 0 2px 6px rgba(255, 255, 255, 0.7);
+  }
+
+  .cell.win-cell .piece-svg {
+    animation: winPulse 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes winPulse {
+    0% { transform: scale(1) rotate(-3deg); }
+    100% { transform: scale(1.12) rotate(3deg); }
+  }
+
+  /* Лінія перемоги */
+  .win-svg-overlay {
+    position: absolute;
+    inset: 10px;
+    width: calc(100% - 20px);
+    height: calc(100% - 20px);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .win-line-path {
+    stroke: #fff59d;
+    stroke-width: 11;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 8px #ff8f00);
+    stroke-dasharray: 450;
+    stroke-dashoffset: 450;
+    animation: drawWinLine 0.5s ease-out forwards;
+  }
+
+  @keyframes drawWinLine {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Нічия — м'яка хвиля припливу */
+  .draw-wave-overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(77, 208, 225, 0.12), rgba(22, 154, 176, 0.36));
+    pointer-events: none;
+    animation: tideWash 1.2s ease-out forwards;
+    z-index: 4;
+  }
+
+  @keyframes tideWash {
+    0% { opacity: 0; transform: translateY(35%); }
+    50% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0.75; transform: translateY(0); }
+  }
+
+  /* Ефект частинок */
+  .fx-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 30;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particleFly var(--dur) ease-out forwards;
+  }
+
+  @keyframes particleFly {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0.1); opacity: 0; }
+  }
+
+  /* === ЕКРАН ВХОДУ === */
+  .login-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8, 56, 68, 0.55);
+    backdrop-filter: blur(5px);
+  }
+
+  .login-overlay.hidden {
+    display: none;
+  }
+
+  .login-plank {
+    width: min(90vw, 420px);
+    padding: 32px 28px;
+    border-radius: 30px;
+    background: linear-gradient(160deg, #9c6234 0%, #683b19 100%);
+    border: 4px solid #d9a468;
+    box-shadow: 0 22px 50px rgba(15, 28, 34, 0.6), inset 0 3px 8px rgba(255, 224, 178, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .login-emblem {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .login-emblem svg {
+    width: 64px;
+    height: 64px;
+    filter: drop-shadow(0 6px 8px rgba(0,0,0,0.35));
+  }
+
+  .sand-input {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 18px;
+    border: 3px solid #e6c280;
+    background: linear-gradient(180deg, #f9e8c3 0%, #ecd095 100%);
+    color: #4f2d14;
+    font-size: 20px;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+    box-shadow: inset 0 3px 7px rgba(82, 47, 15, 0.25);
+  }
+
+  .sand-input::placeholder {
+    color: #9e7340;
+    font-weight: 600;
+  }
+
+  .sand-input:focus {
+    border-color: #ffd54f;
+    box-shadow: 0 0 0 4px rgba(255, 213, 79, 0.35), inset 0 3px 7px rgba(82, 47, 15, 0.25);
+  }
+
+  .enter-btn {
+    width: 100%;
+    height: 54px;
+    border-radius: 18px;
+    border: 3px solid #b2ebf2;
+    background: linear-gradient(180deg, #26c6da 0%, #00838f 100%);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 0 #004d56, 0 10px 20px rgba(0,0,0,0.35);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+
+  .enter-btn:hover { filter: brightness(1.08); }
+  .enter-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #004d56;
+  }
+
+  /* Декор на порожньому пляжі */
+  .waiting-lagoon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    opacity: 0.92;
+  }
+
+  .floating-shells {
+    display: flex;
+    gap: 28px;
+    animation: floatGentle 3.5s ease-in-out infinite alternate;
+  }
+
+  .floating-shells svg {
+    width: 96px;
+    height: 96px;
+    filter: drop-shadow(0 10px 14px rgba(74, 43, 14, 0.32));
+  }
+
+  @keyframes floatGentle {
+    0% { transform: translateY(0px) rotate(-2deg); }
+    100% { transform: translateY(-12px) rotate(2deg); }
+  }
+
+  .shake-anim {
+    animation: shake 0.35s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-6deg); }
+    75% { transform: translateX(6px) rotate(6deg); }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ЖИВИЙ СЮЖЕТНИЙ ФОН -->
+  <div class="lagoon-bg">
+    <div class="sand-texture"></div>
+    <div class="sun-shimmer"></div>
+
+    <svg class="wave-layer wave-top" viewBox="0 0 1440 140" preserveAspectRatio="none">
+      <path fill="#0e7f91" fill-opacity="0.72" d="M0,45 C240,105 420,5 720,55 C1020,105 1200,15 1440,60 L1440,0 L0,0 Z"/>
+      <path fill="#29b6c7" fill-opacity="0.55" d="M0,65 C280,15 520,110 820,50 C1120,-5 1280,85 1440,40 L1440,0 L0,0 Z"/>
+      <path fill="#e0f7fa" fill-opacity="0.45" d="M0,74 C280,25 520,118 820,58 C1120,3 1280,93 1440,48 L1440,38 C1280,83 1120,-7 820,48 C520,108 280,15 0,64 Z"/>
+    </svg>
+
+    <svg class="wave-layer wave-bottom" viewBox="0 0 1440 140" preserveAspectRatio="none">
+      <path fill="#0e7f91" fill-opacity="0.72" d="M0,45 C240,105 420,5 720,55 C1020,105 1200,15 1440,60 L1440,0 L0,0 Z"/>
+      <path fill="#29b6c7" fill-opacity="0.55" d="M0,65 C280,15 520,110 820,50 C1120,-5 1280,85 1440,40 L1440,0 L0,0 Z"/>
+      <path fill="#e0f7fa" fill-opacity="0.45" d="M0,74 C280,25 520,118 820,58 C1120,3 1280,93 1440,48 L1440,38 C1280,83 1120,-7 820,48 C520,108 280,15 0,64 Z"/>
+    </svg>
+  </div>
+
+  <!-- ШАР ЧАСТИНОК -->
+  <div class="fx-layer" id="fxLayer"></div>
+
+  <!-- ЕКРАН ВХОДУ -->
+  <div class="login-overlay" id="loginOverlay">
+    <form class="login-plank" id="loginForm">
+      <div class="login-emblem" id="loginEmblem"></div>
+      <input
+        type="text"
+        id="nameInput"
+        class="sand-input"
+        placeholder="Твоє ім'я..."
+        maxlength="20"
+        autocomplete="off"
+        required
+      >
+      <button type="submit" class="enter-btn" aria-label="Увійти">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- ОСНОВНА СЦЕНА -->
+  <div class="app-shell">
+    <header class="dock-bar">
+      <div class="players-strip" id="playersStrip"></div>
+      <div class="dock-controls" id="dockControls">
+        <div class="lock-badge hidden" id="lockBadge" aria-label="Заблоковано">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2" ry="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </div>
+        <div class="sync-indicator" id="syncDot" title="Локальний режим (для хмари додайте firebaseConfig)"></div>
+      </div>
+    </header>
+
+    <main class="boards-arena" id="boardsArena"></main>
+  </div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, updateDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // =========================================================================
+  // 1. НАЛАШТУВАННЯ FIREBASE (вставте свій конфіг з journal.html для гри онлайн)
+  // =========================================================================
+  const FIREBASE_CONFIG = {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  };
+
+  const ROOM_DOC_ID = "lagoon_tictactoe_main";
+  const TEACHER_PING_INTERVAL_MS = 6000;
+  const TEACHER_TIMEOUT_MS = 16000;
+
+  // =========================================================================
+  // 2. ЗВУКОВИЙ РУШІЙ (Web Audio API)
+  // =========================================================================
+  const AudioFX = (() => {
+    let ctx = null;
+    function getCtx() {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function playTone(freq, type, duration, gainVal = 0.18, slideTo = null, delay = 0) {
+      try {
+        const c = getCtx();
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (_) {}
+    }
+
+    return {
+      placeX() {
+        playTone(390, 'triangle', 0.16, 0.24, 520, 0);
+        playTone(620, 'sine', 0.12, 0.14, 780, 0.04);
+      },
+      placeO() {
+        playTone(540, 'sine', 0.18, 0.22, 860, 0);
+        playTone(1080, 'sine', 0.14, 0.11, 1320, 0.05);
+      },
+      win() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => playTone(n, 'triangle', 0.28, 0.22, null, i * 0.08));
+        playTone(1318.5, 'sine', 0.45, 0.15, null, 0.34);
+      },
+      draw() {
+        playTone(440, 'sine', 0.25, 0.16, 330, 0);
+        playTone(349, 'sine', 0.32, 0.14, 293, 0.14);
+      },
+      shuffle() {
+        [330, 440, 554, 659].forEach((n, i) => playTone(n, 'sine', 0.1, 0.14, n * 1.15, i * 0.05));
+      },
+      reset() {
+        playTone(600, 'sine', 0.14, 0.15, 340, 0);
+        playTone(420, 'triangle', 0.16, 0.15, 680, 0.08);
+      },
+      locked() {
+        // Глухий дерев'яний стукіт зачиненого замка
+        playTone(170, 'triangle', 0.08, 0.18, 115, 0);
+        playTone(130, 'triangle', 0.09, 0.14, 95, 0.07);
+      }
+    };
+  })();
+
+  // =========================================================================
+  // 3. ВЛАСНА SVG-ГРАФІКА (ХРЕСТИК = МОРСЬКА ЗІРКА, НОЛИК = ПЕРЛИНОВА МУШЛЯ)
+  // =========================================================================
+  function getStarfishXSvg(cls = "piece-svg") {
+    return `
+      <svg class="${cls}" viewBox="0 0 100 100" aria-label="X">
+        <defs>
+          <radialGradient id="starGrad" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#ff9e80"/>
+            <stop offset="55%" stop-color="#ff5252"/>
+            <stop offset="100%" stop-color="#b71c1c"/>
+          </radialGradient>
+        </defs>
+        <path d="M50 32 C56 26 74 8 84 16 C92 24 74 44 68 50 C74 56 92 76 84 84 C74 92 56 74 50 68 C44 74 26 92 16 84 C8 76 26 56 32 50 C26 44 8 24 16 16 C26 8 44 26 50 32 Z"
+              fill="url(#starGrad)" stroke="#7f1010" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="50" cy="50" r="6" fill="#ffd180"/>
+        <circle cx="30" cy="30" r="3.5" fill="#ffccbc"/>
+        <circle cx="22" cy="22" r="2.2" fill="#fff3e0"/>
+        <circle cx="70" cy="30" r="3.5" fill="#ffccbc"/>
+        <circle cx="78" cy="22" r="2.2" fill="#fff3e0"/>
+        <circle cx="30" cy="70" r="3.5" fill="#ffccbc"/>
+        <circle cx="22" cy="78" r="2.2" fill="#fff3e0"/>
+        <circle cx="70" cy="70" r="3.5" fill="#ffccbc"/>
+        <circle cx="78" cy="78" r="2.2" fill="#fff3e0"/>
+      </svg>
+    `;
+  }
+
+  function getPearlOSvg(cls = "piece-svg") {
+    return `
+      <svg class="${cls}" viewBox="0 0 100 100" aria-label="O">
+        <defs>
+          <linearGradient id="pearlRing" x1="15%" y1="10%" x2="85%" y2="90%">
+            <stop offset="0%" stop-color="#e0f7fa"/>
+            <stop offset="35%" stop-color="#4dd0e1"/>
+            <stop offset="75%" stop-color="#0097a7"/>
+            <stop offset="100%" stop-color="#006064"/>
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="34" fill="none" stroke="#004d56" stroke-width="20"/>
+        <circle cx="50" cy="50" r="34" fill="none" stroke="url(#pearlRing)" stroke-width="14.5"/>
+        <path d="M26 32 A34 34 0 0 1 62 18" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+        <circle cx="78" cy="34" r="5" fill="#fffde7" stroke="#00838f" stroke-width="1.5"/>
+        <circle cx="23" cy="68" r="4" fill="#e0f7fa" stroke="#00838f" stroke-width="1.5"/>
+      </svg>
+    `;
+  }
+
+  // =========================================================================
+  // 4. СТАН, СИНХРОНІЗАЦІЯ ТА КОНТРОЛЬ ПРИСУТНОСТІ ВЧИТЕЛЯ
+  // =========================================================================
+  const hasFirebase = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+  let db = null;
+  let roomRef = null;
+  const localChannel = new BroadcastChannel('lagoon_ttt_sync_v1');
+  const LOCAL_STORAGE_KEY = 'lagoon_ttt_state_v1';
+
+  if (hasFirebase) {
+    const app = initializeApp(FIREBASE_CONFIG);
+    db = getFirestore(app);
+    roomRef = doc(db, "rooms", ROOM_DOC_ID);
+    const dot = document.getElementById('syncDot');
+    dot.classList.add('cloud');
+    dot.title = "Синхронізовано через хмару";
+  }
+
+  let myId = sessionStorage.getItem('ttt_player_id');
+  if (!myId) {
+    myId = 'p_' + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem('ttt_player_id', myId);
+  }
+
+  let myName = sessionStorage.getItem('ttt_player_name') || '';
+  let isTeacher = myName.trim().toLowerCase() === 'вчитель';
+
+  let roomState = {
+    players: {},
+    boardsMap: {},
+    boardOrder: [],
+    teacherOnline: false,
+    teacherPing: 0,
+    updatedAt: 0
+  };
+
+  let prevStateSnapshot = null;
+  let lastSeenTeacherPingValue = 0;
+  let lastTeacherPingLocalTime = 0;
+  let lastKnownTeacherActive = false;
+  let teacherHeartbeatTimer = null;
+  let teacherWatchdogTimer = null;
+
+  function isTeacherPresent() {
+    if (isTeacher) return true;
+    if (!roomState.teacherOnline) return false;
+    return (Date.now() - lastTeacherPingLocalTime) < TEACHER_TIMEOUT_MS;
+  }
+
+  function startTeacherHeartbeat() {
+    if (!isTeacher) return;
+    const sendPing = () => {
+      patchRoom({
+        teacherOnline: true,
+        teacherPing: Date.now()
+      });
+    };
+    sendPing();
+    clearInterval(teacherHeartbeatTimer);
+    teacherHeartbeatTimer = setInterval(sendPing, TEACHER_PING_INTERVAL_MS);
+
+    const markOffline = () => {
+      if (!isTeacher) return;
+      if (hasFirebase) {
+        updateDoc(roomRef, { teacherOnline: false, updatedAt: Date.now() }).catch(() => {});
+      } else {
+        const next = structuredClone(roomState);
+        next.teacherOnline = false;
+        next.updatedAt = Date.now();
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+        localChannel.postMessage(next);
+      }
+    };
+    window.addEventListener('beforeunload', markOffline);
+    window.addEventListener('pagehide', markOffline);
+  }
+
+  function startStudentWatchdog() {
+    if (isTeacher) return;
+    clearInterval(teacherWatchdogTimer);
+    teacherWatchdogTimer = setInterval(() => {
+      const nowActive = isTeacherPresent();
+      if (nowActive !== lastKnownTeacherActive) {
+        lastKnownTeacherActive = nowActive;
+        renderPlayersBar();
+        renderBoards();
+        updateLockBadge();
+      }
+    }, 2000);
+  }
+
+  async function ensureRoomExists() {
+    if (hasFirebase) {
+      await setDoc(roomRef, { updatedAt: Date.now() }, { merge: true });
+    } else {
+      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (saved) {
+        try { roomState = JSON.parse(saved); } catch (_) {}
+      }
+    }
+  }
+
+  async function patchRoom(updates) {
+    if (hasFirebase) {
+      await updateDoc(roomRef, { ...updates, updatedAt: Date.now() });
+    } else {
+      const next = structuredClone(roomState);
+      for (const [k, v] of Object.entries(updates)) {
+        const parts = k.split('.');
+        let cur = next;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+          cur = cur[parts[i]];
+        }
+        const lastKey = parts[parts.length - 1];
+        if (v === '__DELETE__') delete cur[lastKey];
+        else cur[lastKey] = v;
+      }
+      next.updatedAt = Date.now();
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+      localChannel.postMessage(next);
+      handleIncomingState(next);
+    }
+  }
+
+  function subscribeRoom() {
+    if (hasFirebase) {
+      onSnapshot(roomRef, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          handleIncomingState({
+            players: data.players || {},
+            boardsMap: data.boardsMap || {},
+            boardOrder: data.boardOrder || [],
+            teacherOnline: Boolean(data.teacherOnline),
+            teacherPing: data.teacherPing || 0,
+            updatedAt: data.updatedAt || 0
+          });
+        }
+      });
+    } else {
+      localChannel.onmessage = (e) => handleIncomingState(e.data);
+      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (saved) {
+        try { handleIncomingState(JSON.parse(saved)); } catch (_) {}
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. ЛОГІКА ГРИ ТА ПАРУВАННЯ
+  // =========================================================================
+  const WIN_COMBOS = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+
+  function evaluateBoard(cells) {
+    for (const line of WIN_COMBOS) {
+      const [a, b, c] = line;
+      if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+        return { winner: cells[a], winLine: line };
+      }
+    }
+    if (cells.every(Boolean)) return { winner: 'draw', winLine: null };
+    return { winner: null, winLine: null };
+  }
+
+  function shuffleArray(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  async function teacherGeneratePairs() {
+    if (!isTeacher) return;
+
+    const allPlayers = Object.values(roomState.players || {});
+    const students = shuffleArray(allPlayers.filter(p => !p.isTeacher));
+    const teacherObj = allPlayers.find(p => p.isTeacher) || { id: myId, name: myName, isTeacher: true };
+
+    if (students.length === 0) {
+      const btn = document.getElementById('btnShuffle');
+      if (btn) {
+        btn.classList.remove('shake-anim');
+        void btn.offsetWidth;
+        btn.classList.add('shake-anim');
+      }
+      return;
+    }
+
+    const pool = [...students];
+    if (pool.length % 2 === 1) {
+      pool.push(teacherObj);
+    }
+
+    const newBoardsMap = {};
+    const newOrder = [];
+    let idx = 0;
+
+    for (let i = 0; i < pool.length; i += 2) {
+      const pair = Math.random() < 0.5 ? [pool[i], pool[i + 1]] : [pool[i + 1], pool[i]];
+      const boardId = 'b_' + Date.now().toString(36) + '_' + idx;
+      newOrder.push(boardId);
+      newBoardsMap[boardId] = {
+        id: boardId,
+        playerX: { id: pair[0].id, name: pair[0].name },
+        playerO: { id: pair[1].id, name: pair[1].name },
+        cells: Array(9).fill(null),
+        turn: 'X',
+        winner: null,
+        winLine: null,
+        hoverCell: null,
+        round: 1,
+        lastMoveIdx: null
+      };
+      idx++;
+    }
+
+    AudioFX.shuffle();
+    await patchRoom({
+      boardsMap: newBoardsMap,
+      boardOrder: newOrder
+    });
+  }
+
+  async function teacherResetSingleBoard(boardId) {
+    if (!isTeacher) return;
+    const b = roomState.boardsMap[boardId];
+    if (!b) return;
+    const nextBoard = {
+      ...b,
+      cells: Array(9).fill(null),
+      turn: (b.round % 2 === 0) ? 'X' : 'O',
+      winner: null,
+      winLine: null,
+      hoverCell: null,
+      round: (b.round || 1) + 1,
+      lastMoveIdx: null
+    };
+    AudioFX.reset();
+    await patchRoom({ [`boardsMap.${boardId}`]: nextBoard });
+  }
+
+  async function teacherResetAllBoards() {
+    if (!isTeacher) return;
+    const order = roomState.boardOrder || [];
+    if (order.length === 0) {
+      await teacherGeneratePairs();
+      return;
+    }
+    const updates = {};
+    for (const boardId of order) {
+      const b = roomState.boardsMap[boardId];
+      if (!b) continue;
+      updates[`boardsMap.${boardId}`] = {
+        ...b,
+        cells: Array(9).fill(null),
+        turn: (b.round % 2 === 0) ? 'X' : 'O',
+        winner: null,
+        winLine: null,
+        hoverCell: null,
+        round: (b.round || 1) + 1,
+        lastMoveIdx: null
+      };
+    }
+    AudioFX.reset();
+    await patchRoom(updates);
+  }
+
+  async function teacherRemovePlayer(targetId) {
+    if (!isTeacher || targetId === myId) return;
+    await patchRoom({
+      [`players.${targetId}`]: hasFirebase ? deleteField() : '__DELETE__'
+    });
+  }
+
+  function isMyTurnOnBoard(b) {
+    if (!isTeacherPresent()) return false;
+    if (!b || b.winner) return false;
+    if (b.turn === 'X') return b.playerX.id === myId;
+    if (b.turn === 'O') return b.playerO.id === myId;
+    return false;
+  }
+
+  async function makeMove(boardId, cellIdx) {
+    if (!isTeacherPresent()) {
+      AudioFX.locked();
+      const lockEl = document.getElementById('lockBadge');
+      if (lockEl) {
+        lockEl.classList.remove('shake-anim');
+        void lockEl.offsetWidth;
+        lockEl.classList.add('shake-anim');
+      }
+      return;
+    }
+
+    const b = roomState.boardsMap[boardId];
+    if (!b || b.winner || b.cells[cellIdx] !== null) return;
+    if (!isMyTurnOnBoard(b)) return;
+
+    const newCells = [...b.cells];
+    newCells[cellIdx] = b.turn;
+    const { winner, winLine } = evaluateBoard(newCells);
+
+    const updated = {
+      ...b,
+      cells: newCells,
+      turn: b.turn === 'X' ? 'O' : 'X',
+      winner,
+      winLine,
+      hoverCell: null,
+      lastMoveIdx: cellIdx
+    };
+
+    await patchRoom({ [`boardsMap.${boardId}`]: updated });
+  }
+
+  let lastHoverSent = 0;
+  let lastHoverKey = '';
+  function broadcastHover(boardId, cellIdx) {
+    const b = roomState.boardsMap[boardId];
+    if (!isMyTurnOnBoard(b)) return;
+    if (cellIdx !== null && b.cells[cellIdx] !== null) cellIdx = null;
+    const key = `${boardId}:${cellIdx}`;
+    const now = Date.now();
+    if (key === lastHoverKey) return;
+    if (cellIdx !== null && now - lastHoverSent < 140) return;
+
+    lastHoverKey = key;
+    lastHoverSent = now;
+    patchRoom({ [`boardsMap.${boardId}.hoverCell`]: cellIdx });
+  }
+
+  // =========================================================================
+  // 6. ВІЗУАЛЬНІ ЕФЕКТИ ТА ЗВУКИ
+  // =========================================================================
+  function spawnParticles(x, y, colors, count = 18) {
+    const layer = document.getElementById('fxLayer');
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = 6 + Math.random() * 9;
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 35 + Math.random() * 75;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.left = (x - size / 2) + 'px';
+      p.style.top = (y - size / 2) + 'px';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+      p.style.setProperty('--dur', (0.45 + Math.random() * 0.35) + 's');
+      layer.appendChild(p);
+      setTimeout(() => p.remove(), 850);
+    }
+  }
+
+  function triggerBoardSoundsAndFX(prev, next) {
+    if (!prev) return;
+    const order = next.boardOrder || [];
+    for (const id of order) {
+      const oldB = prev.boardsMap?.[id];
+      const newB = next.boardsMap?.[id];
+      if (!oldB || !newB) continue;
+
+      const oldCount = oldB.cells.filter(Boolean).length;
+      const newCount = newB.cells.filter(Boolean).length;
+
+      if (newCount > oldCount && newB.lastMoveIdx !== null) {
+        const piece = newB.cells[newB.lastMoveIdx];
+        if (newB.winner === 'X' || newB.winner === 'O') {
+          AudioFX.win();
+        } else if (newB.winner === 'draw') {
+          AudioFX.draw();
+        } else if (piece === 'X') {
+          AudioFX.placeX();
+        } else {
+          AudioFX.placeO();
+        }
+
+        requestAnimationFrame(() => {
+          const cellEl = document.querySelector(`[data-board="${id}"][data-cell="${newB.lastMoveIdx}"]`);
+          if (cellEl) {
+            const rect = cellEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            if (newB.winner === 'X' || newB.winner === 'O') {
+              spawnParticles(cx, cy, ['#ffd54f', '#ff7043', '#4dd0e1', '#fff59d'], 32);
+            } else if (piece === 'X') {
+              spawnParticles(cx, cy, ['#ff7043', '#ffd180', '#ff5252'], 16);
+            } else {
+              spawnParticles(cx, cy, ['#4dd0e1', '#e0f7fa', '#26c6da'], 16);
+            }
+          }
+        });
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. РЕНДЕР ІНТЕРФЕЙСУ
+  // =========================================================================
+  function getWinLineCoords(line) {
+    const centers = [
+      [16.6, 16.6], [50, 16.6], [83.3, 16.6],
+      [16.6, 50],   [50, 50],   [83.3, 50],
+      [16.6, 83.3], [50, 83.3], [83.3, 83.3]
+    ];
+    const [x1, y1] = centers[line[0]];
+    const [x2, y2] = centers[line[2]];
+    return { x1, y1, x2, y2 };
+  }
+
+  function updateLockBadge() {
+    const lockEl = document.getElementById('lockBadge');
+    if (!lockEl) return;
+    if (isTeacherPresent()) {
+      lockEl.classList.add('hidden');
+    } else {
+      lockEl.classList.remove('hidden');
+    }
+  }
+
+  function renderPlayersBar() {
+    const strip = document.getElementById('playersStrip');
+    const teacherActive = isTeacherPresent();
+    const players = Object.values(roomState.players || {}).sort((a, b) => {
+      if (a.isTeacher !== b.isTeacher) return a.isTeacher ? -1 : 1;
+      return a.name.localeCompare(b.name, 'uk');
+    });
+
+    strip.innerHTML = players.map(p => {
+      const offlineClass = (p.isTeacher && !teacherActive) ? 'is-offline' : '';
+      return `
+        <div class="player-chip ${p.isTeacher ? 'is-teacher' : ''} ${p.id === myId ? 'is-me' : ''} ${offlineClass}">
+          <span class="online-dot"></span>
+          <span>${escapeHtml(p.name)}</span>
+          ${(isTeacher && p.id !== myId) ? `<button class="kick-btn" data-kick="${p.id}" title="Видалити">×</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    strip.querySelectorAll('.kick-btn').forEach(btn => {
+      btn.addEventListener('click', () => teacherRemovePlayer(btn.dataset.kick));
+    });
+  }
+
+  function renderTeacherControls() {
+    const controls = document.getElementById('dockControls');
+    const lockEl = document.getElementById('lockBadge');
+    const dot = document.getElementById('syncDot');
+    controls.innerHTML = '';
+    controls.appendChild(lockEl);
+    controls.appendChild(dot);
+
+    if (!isTeacher) {
+      updateLockBadge();
+      return;
+    }
+
+    const btnShuffle = document.createElement('button');
+    btnShuffle.id = 'btnShuffle';
+    btnShuffle.className = 'wood-btn';
+    btnShuffle.title = 'Випадково поділити на пари та ролі';
+    btnShuffle.innerHTML = `
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 3 21 3 21 8"></polyline>
+        <line x1="4" y1="20" x2="21" y2="3"></line>
+        <polyline points="21 16 21 21 16 21"></polyline>
+        <line x1="15" y1="15" x2="21" y2="21"></line>
+        <line x1="4" y1="4" x2="9" y2="9"></line>
+      </svg>
+    `;
+    btnShuffle.addEventListener('click', teacherGeneratePairs);
+
+    const btnNext = document.createElement('button');
+    btnNext.id = 'btnNext';
+    btnNext.className = 'wood-btn teal icon-only';
+    btnNext.title = 'Оновити всі поля';
+    btnNext.innerHTML = `
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="5 4 15 12 5 20 5 4" fill="currentColor"></polygon>
+        <line x1="19" y1="5" x2="19" y2="19"></line>
+      </svg>
+    `;
+    btnNext.addEventListener('click', teacherResetAllBoards);
+
+    controls.appendChild(btnShuffle);
+    controls.appendChild(btnNext);
+    updateLockBadge();
+  }
+
+  function renderBoards() {
+    const arena = document.getElementById('boardsArena');
+    const order = roomState.boardOrder || [];
+    const teacherActive = isTeacherPresent();
+
+    arena.className = 'boards-arena' + (teacherActive ? '' : ' locked-arena');
+
+    if (order.length === 0) {
+      arena.classList.add('count-1');
+      arena.innerHTML = `
+        <div class="waiting-lagoon">
+          <div class="floating-shells">
+            ${getStarfishXSvg('')}
+            ${getPearlOSvg('')}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (order.length <= 8) arena.classList.add(`count-${order.length}`);
+    else arena.classList.add('count-many');
+
+    arena.innerHTML = order.map(boardId => {
+      const b = roomState.boardsMap[boardId];
+      if (!b) return '';
+
+      const isMyBoard = b.playerX.id === myId || b.playerO.id === myId;
+      const canPlayNow = isMyTurnOnBoard(b);
+      const xActive = teacherActive && !b.winner && b.turn === 'X';
+      const oActive = teacherActive && !b.winner && b.turn === 'O';
+
+      let winOverlayHtml = '';
+      if (b.winLine) {
+        const { x1, y1, x2, y2 } = getWinLineCoords(b.winLine);
+        winOverlayHtml = `
+          <svg class="win-svg-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <line class="win-line-path" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />
+          </svg>
+        `;
+      } else if (b.winner === 'draw') {
+        winOverlayHtml = `<div class="draw-wave-overlay"></div>`;
+      }
+
+      const cellsHtml = b.cells.map((val, idx) => {
+        const isWinCell = b.winLine && b.winLine.includes(idx);
+        const isRemoteHover = teacherActive && !val && !b.winner && b.hoverCell === idx;
+        const hoverClass = isRemoteHover ? (b.turn === 'X' ? 'remote-hover remote-hover-x' : 'remote-hover') : '';
+        const playableClass = (!val && canPlayNow) ? 'can-play' : '';
+        const pieceHtml = val === 'X' ? getStarfishXSvg() : (val === 'O' ? getPearlOSvg() : '');
+
+        return `
+          <div class="cell ${playableClass} ${hoverClass} ${isWinCell ? 'win-cell' : ''}"
+               data-board="${boardId}" data-cell="${idx}">
+            ${pieceHtml}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="board-raft ${isMyBoard ? 'my-board' : ''}">
+          <div class="board-header">
+            <div class="pair-badges">
+              <div class="role-badge ${xActive ? 'active-turn' : ''} ${b.winner === 'X' ? 'winner-badge' : ''}">
+                ${getStarfishXSvg('role-icon')}
+                <span class="role-name">${escapeHtml(b.playerX.name)}</span>
+              </div>
+              <div class="role-badge ${oActive ? 'active-turn' : ''} ${b.winner === 'O' ? 'winner-badge' : ''}">
+                ${getPearlOSvg('role-icon')}
+                <span class="role-name">${escapeHtml(b.playerO.name)}</span>
+              </div>
+            </div>
+            ${isTeacher ? `
+              <button class="board-reset-btn" data-reset-board="${boardId}" title="Почати це поле заново">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <polyline points="3 3 3 8 8 8"></polyline>
+                </svg>
+              </button>
+            ` : ''}
+          </div>
+          <div class="grid-wrap" data-grid-board="${boardId}">
+            ${cellsHtml}
+            ${winOverlayHtml}
+          </div>
+        </section>
+      `;
+    }).join('');
+
+    arena.querySelectorAll('.cell').forEach(cell => {
+      const boardId = cell.dataset.board;
+      const cellIdx = Number(cell.dataset.cell);
+      cell.addEventListener('click', () => makeMove(boardId, cellIdx));
+      cell.addEventListener('mouseenter', () => broadcastHover(boardId, cellIdx));
+    });
+
+    arena.querySelectorAll('.grid-wrap').forEach(grid => {
+      const boardId = grid.dataset.gridBoard;
+      grid.addEventListener('mouseleave', () => broadcastHover(boardId, null));
+    });
+
+    if (isTeacher) {
+      arena.querySelectorAll('.board-reset-btn').forEach(btn => {
+        btn.addEventListener('click', () => teacherResetSingleBoard(btn.dataset.resetBoard));
+      });
+    }
+  }
+
+  function handleIncomingState(newState) {
+    if (!newState) return;
+
+    // Оновлення локального таймера присутності вчителя (стійко до різниці годинників)
+    if (!newState.teacherOnline) {
+      lastTeacherPingLocalTime = 0;
+    } else if (newState.teacherPing && newState.teacherPing !== lastSeenTeacherPingValue) {
+      const isInitialLoad = prevStateSnapshot === null;
+      lastSeenTeacherPingValue = newState.teacherPing;
+      if (!isInitialLoad || Math.abs(Date.now() - newState.teacherPing) < TEACHER_TIMEOUT_MS * 2) {
+        lastTeacherPingLocalTime = Date.now();
+      }
+    }
+
+    triggerBoardSoundsAndFX(prevStateSnapshot, newState);
+    prevStateSnapshot = structuredClone(newState);
+    roomState = newState;
+    lastKnownTeacherActive = isTeacherPresent();
+
+    updateLockBadge();
+    renderPlayersBar();
+    renderBoards();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+  }
+
+  // =========================================================================
+  // 8. ВХІД У ГРУ ТА ІНІЦІАЛІЗАЦІЯ
+  // =========================================================================
+  document.getElementById('loginEmblem').innerHTML = getStarfishXSvg('') + getPearlOSvg('');
+
+  async function enterGame(name) {
+    myName = name.trim();
+    isTeacher = myName.toLowerCase() === 'вчитель';
+    sessionStorage.setItem('ttt_player_name', myName);
+
+    document.getElementById('loginOverlay').classList.add('hidden');
+    renderTeacherControls();
+
+    await ensureRoomExists();
+    subscribeRoom();
+
+    await patchRoom({
+      [`players.${myId}`]: {
+        id: myId,
+        name: myName,
+        isTeacher,
+        joinedAt: Date.now()
+      }
+    });
+
+    if (isTeacher) {
+      startTeacherHeartbeat();
+    } else {
+      startStudentWatchdog();
+    }
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = document.getElementById('nameInput').value.trim();
+    if (!val) return;
+    enterGame(val);
+  });
+
+  if (myName) {
+    enterGame(myName);
+  }
+</script>
+</body>
+</html>
