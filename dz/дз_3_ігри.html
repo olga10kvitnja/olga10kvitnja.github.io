@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Домашнє завдання</title>
+    <style>
+        /* Базові налаштування та шрифт Arial для всієї гри */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #00b4d8 0%, #0077b6 55%, #03045e 100%);
+            color: #023e8a;
+        }
+
+        /* Головний контейнер для масштабування (Лупа) */
+        #zoom-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-origin: center center;
+            transition: transform 0.2s ease-out;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Плашка режиму перевірки вчителя */
+        #teacher-banner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(90deg, #1e3c72, #2a5298);
+            color: #ffffff;
+            text-align: center;
+            padding: 12px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 9000;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            letter-spacing: 0.5px;
+        }
+
+        /* ==================== ЕКРАН ДОМАШНЬОГО ЗАВДАННЯ (10 ПИТАНЬ) ==================== */
+        #homework-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #e0f7fa 0%, #e8f5e9 55%, #e1f5fe 100%);
+            z-index: 500;
+            overflow-y: auto;
+            padding: 30px 16px 90px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hw-container {
+            width: 100%;
+            max-width: 680px;
+            background: #ffffff;
+            border: 4px solid #00b4d8;
+            border-radius: 28px;
+            padding: 28px 24px;
+            box-shadow: 0 16px 40px rgba(0, 119, 182, 0.18);
+            margin-top: 10px;
+        }
+
+        .hw-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .hw-title {
+            font-size: 26px;
+            font-weight: bold;
+            color: #0077b6;
+            margin-bottom: 8px;
+        }
+
+        .hw-subtitle {
+            font-size: 16px;
+            color: #455a64;
+            line-height: 1.4;
+        }
+
+        .question-card {
+            background: #f1fbff;
+            border: 2px solid #b2ebf2;
+            border-radius: 20px;
+            padding: 18px 16px;
+            margin-bottom: 18px;
+        }
+
+        .question-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #023e8a;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: #ffffff;
+            border: 2px solid #90e0ef;
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #005f73;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+        }
+
+        .option-btn:hover {
+            background: #e0f7fa;
+            border-color: #0096c7;
+        }
+
+        /* Вибір учня під час проходження ДЗ */
+        .option-btn.selected {
+            background: #0096c7;
+            border-color: #023e8a;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 150, 199, 0.28);
+        }
+
+        /* Блокування кліків у режимі перевірки вчителя або після відправки */
+        .teacher-locked .options-grid {
+            pointer-events: none;
+        }
+
+        /* Правильна відповідь, яку обрав учень — зелена */
+        .option-btn.review-correct-selected {
+            background: #2ecc71 !important;
+            border: 3px solid #1e8449 !important;
+            color: #ffffff !important;
+        }
+
+        /* Помилка учня — червона */
+        .option-btn.review-wrong-selected {
+            background: #e74c3c !important;
+            border: 3px solid #922b21 !important;
+            color: #ffffff !important;
+        }
+
+        /* Правильна відповідь, яку учень НЕ обрав — зелена рамка */
+        .option-btn.review-correct-missed {
+            background: #eafaf1 !important;
+            border: 3px solid #2ecc71 !important;
+            color: #196f3d !important;
+            box-shadow: 0 0 0 2px rgba(46, 204, 113, 0.35);
+        }
+
+        #hw-warning-msg {
+            display: none;
+            color: #c0392b;
+            background: #ffeaa7;
+            border: 2px solid #fdcb6e;
+            padding: 12px;
+            border-radius: 14px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 14px;
+            font-size: 15px;
+        }
+
+        #hw-submitted-box {
+            display: none;
+            text-align: center;
+            padding: 20px 10px 10px 10px;
+        }
+
+        .submitted-banner-text {
+            background: linear-gradient(135deg, #e8f8f0, #d1f2e1);
+            border: 2px solid #2ecc71;
+            color: #196f3d;
+            padding: 18px;
+            border-radius: 18px;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 18px;
+            box-shadow: 0 6px 16px rgba(46, 204, 113, 0.2);
+        }
+
+        /* ==================== ІГРОВИЙ ІНТЕРФЕЙС ТА КАНВАС ==================== */
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        /* Верхня панель керування (HUD) */
+        #hud-bar {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 94%;
+            max-width: 740px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(8px);
+            border: 2px solid #48cae4;
+            border-radius: 22px;
+            box-shadow: 0 8px 24px rgba(3, 4, 94, 0.28);
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hud-badge {
+            background: linear-gradient(135deg, #e0f7fa, #caf0f8);
+            border: 1px solid #00b4d8;
+            padding: 6px 14px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #03045e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #lives-display {
+            font-size: 20px;
+            letter-spacing: 3px;
+        }
+
+        .hud-btn {
+            background: linear-gradient(135deg, #0096c7, #023e8a);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 10px 18px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(2, 62, 138, 0.35);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .hud-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(2, 62, 138, 0.45);
+        }
+
+        .hud-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Модальні вікна (Авторизація, Меню, Пауза, Завершення) */
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 4, 94, 0.55);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        #auth-overlay {
+            position: fixed;
+            z-index: 9500;
+            background: rgba(2, 24, 68, 0.78);
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #ffffff 0%, #f0fbff 100%);
+            border: 4px solid #48cae4;
+            border-radius: 30px;
+            padding: 32px 28px;
+            width: 100%;
+            max-width: 470px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(3, 4, 94, 0.45);
+            position: relative;
+            animation: popIn 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.85);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-title {
+            font-size: 27px;
+            font-weight: bold;
+            color: #0077b6;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 0 #caf0f8;
+        }
+
+        .modal-subtitle {
+            font-size: 16px;
+            color: #37474f;
+            margin-bottom: 22px;
+            line-height: 1.5;
+        }
+
+        .icon-banner {
+            font-size: 52px;
+            margin-bottom: 12px;
+            filter: drop-shadow(0 6px 8px rgba(0, 119, 182, 0.25));
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 15px 18px;
+            font-size: 18px;
+            border: 2px solid #48cae4;
+            border-radius: 16px;
+            outline: none;
+            margin-bottom: 18px;
+            text-align: center;
+            background: #fff;
+            color: #03045e;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .text-input:focus {
+            border-color: #0077b6;
+            box-shadow: 0 0 0 4px rgba(0, 180, 216, 0.25);
+        }
+
+        .primary-btn {
+            display: inline-block;
+            width: 100%;
+            padding: 16px 24px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffffff;
+            background: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%);
+            border: none;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 119, 182, 0.38);
+            transition: transform 0.15s, box-shadow 0.15s;
+            margin-bottom: 10px;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(0, 119, 182, 0.48);
+        }
+
+        .primary-btn:active {
+            transform: translateY(1px);
+        }
+
+        .secondary-btn {
+            display: inline-block;
+            width: 100%;
+            padding: 14px 22px;
+            font-size: 17px;
+            font-weight: bold;
+            color: #0077b6;
+            background: #e0f7fa;
+            border: 2px solid #90e0ef;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.15s;
+            margin-top: 6px;
+        }
+
+        .secondary-btn:hover {
+            background: #caf0f8;
+            transform: translateY(-1px);
+        }
+
+        .info-pill {
+            background: #e0f7fa;
+            border: 1px dashed #0096c7;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 16px;
+            color: #023e8a;
+            font-weight: bold;
+        }
+
+        /* Універсальний інструмент масштабування (Лупа) */
+        #zoom-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 9999;
+        }
+
+        #zoom-in-btn, #zoom-out-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid #0096c7;
+            background: #ffffff;
+            color: #023e8a;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(3, 4, 94, 0.32);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s, background 0.15s;
+        }
+
+        #zoom-in-btn:hover, #zoom-out-btn:hover {
+            background: #e0f7fa;
+            transform: scale(1.08);
+        }
+
+        #zoom-in-btn:active, #zoom-out-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Адаптивність для мобільних пристроїв та планшетів */
+        @media (max-width: 768px) {
+            #homework-screen {
+                padding: 18px 10px 85px 10px;
+            }
+
+            .hw-container {
+                padding: 18px 14px;
+                border-radius: 20px;
+            }
+
+            .hw-title {
+                font-size: 21px;
+            }
+
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .question-title {
+                font-size: 16px;
+            }
+
+            .option-btn {
+                font-size: 15px;
+                padding: 11px 12px;
+            }
+
+            #hud-bar {
+                top: 10px;
+                width: 96%;
+                padding: 8px 12px;
+                border-radius: 16px;
+                gap: 6px;
+            }
+
+            .hud-badge {
+                font-size: 13px;
+                padding: 5px 10px;
+            }
+
+            #lives-display {
+                font-size: 16px;
+                letter-spacing: 1px;
+            }
+
+            .hud-btn {
+                padding: 8px 12px;
+                font-size: 14px;
+            }
+
+            .modal-card {
+                padding: 22px 18px;
+                border-radius: 22px;
+                max-width: 94%;
+            }
+
+            .modal-title {
+                font-size: 22px;
+            }
+
+            .modal-subtitle {
+                font-size: 14px;
+            }
+
+            .primary-btn {
+                font-size: 18px;
+                padding: 14px 18px;
+            }
+
+            #zoom-controls {
+                bottom: 14px;
+                right: 14px;
+            }
+
+            #zoom-in-btn, #zoom-out-btn {
+                width: 44px;
+                height: 44px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Плашка вчительського режиму перевірки -->
+    <div id="teacher-banner"></div>
+
+    <!-- Модальне вікно обов'язкової авторизації -->
+    <div id="auth-overlay" class="overlay-screen hidden">
+        <div class="modal-card">
+            <div class="icon-banner">🐬🐚🌊</div>
+            <div class="modal-title">👋 Привіт! Як тебе звати?</div>
+            <p class="modal-subtitle">Введи своє ім'я, щоб розпочати виконання домашнього завдання</p>
+            <input type="text" id="student-name-input" class="text-input" placeholder="Введи своє ім'я..." autocomplete="off">
+            <button id="auth-start-btn" class="primary-btn">Почати гру</button>
+        </div>
+    </div>
+
+    <!-- Головний контейнер з підтримкою масштабування (Лупа) -->
+    <div id="zoom-container">
+
+        <!-- ==================== ЕТАП 1: БЛОК ДОМАШНЬОГО ЗАВДАННЯ (10 ПИТАНЬ) ==================== -->
+        <div id="homework-screen" class="hidden">
+            <div class="hw-container" id="hw-card-container">
+                <div class="hw-header">
+                    <div class="hw-title" id="hw-main-title">📚 Домашнє завдання</div>
+                    <p class="hw-subtitle" id="hw-main-subtitle">
+                        Дай відповіді на 10 запитань і відправ роботу в журнал, щоб відкрити безлімітний доступ до гри «Веселий Дельфінчик: Океанські Скарби»!
+                    </p>
+                </div>
+
+                <!-- Контейнер для 10 питань -->
+                <div id="questions-list"></div>
+
+                <!-- Попередження, якщо дитина обрала не всі відповіді -->
+                <div id="hw-warning-msg">Будь ласка, обери відповідь на кожне з 10 запитань!</div>
+
+                <!-- Кнопка відправки ДЗ в журнал -->
+                <button id="submit-hw-btn" class="primary-btn">📤 Відправити роботу</button>
+
+                <!-- Повідомлення після відправки (без показу балів та без підсвічування відповідей) -->
+                <div id="hw-submitted-box">
+                    <div class="submitted-banner-text">Твоя робота відправлена на перевірку</div>
+                    <button id="unlock-game-btn" class="primary-btn">🎮 Перейти до гри «Веселий Дельфінчик»</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ЕТАП 2: НАГОРОДА — ГРА «ВЕСЕЛИЙ ДЕЛЬФІНЧИК: ОКЕАНСЬКІ СКАРБИ» ==================== -->
+        <!-- Верхня ігрова панель -->
+        <div id="hud-bar" class="hidden">
+            <div class="hud-group">
+                <div class="hud-badge">👤 <span id="hud-user-name">Учень</span></div>
+                <div class="hud-badge">🐚 Перлини: <span id="hud-score">0</span></div>
+                <div class="hud-badge">🏆 Рекорд: <span id="hud-best">0</span></div>
+            </div>
+            <div class="hud-group">
+                <div id="lives-display" title="Життя">❤️❤️❤️</div>
+                <button id="pause-btn" class="hud-btn">⏸ Пауза</button>
+            </div>
+        </div>
+
+        <!-- Основне полотно гри -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Екран МЕНЮ (STATE: MENU) -->
+        <div id="menu-screen" class="overlay-screen hidden">
+            <div class="modal-card">
+                <div class="icon-banner">🐬💎🐙</div>
+                <div class="modal-title">Веселий Дельфінчик</div>
+                <p class="modal-subtitle">
+                    Домашнє завдання виконано! Керуй дельфінчиком під водою (мишкою, пальцем або стрілками клавіатури), збирай сяючі перлини 🐚, золоті скрині 👑, магніти 🧲 та захисні бульбашки 🫧 і оминай колючих риб-їжаків 🐡!
+                </p>
+                <div class="info-pill">🏆 Твій рекорд: <span id="menu-best-score">0</span> 🐚</div>
+                <button id="play-btn" class="primary-btn">Грати</button>
+            </div>
+        </div>
+
+        <!-- Екран ПАУЗИ (STATE: PAUSED) -->
+        <div id="pause-screen" class="overlay-screen hidden">
+            <div class="modal-card">
+                <div class="icon-banner">⏸️🐬</div>
+                <div class="modal-title">Пауза</div>
+                <p class="modal-subtitle">Дельфінчик відпочиває біля коралового рифу!</p>
+                <button id="resume-btn" class="primary-btn">Продовжити</button>
+                <button id="restart-pause-btn" class="secondary-btn">Почати спочатку</button>
+            </div>
+        </div>
+
+        <!-- Екран ЗАВЕРШЕННЯ ГРИ (STATE: GAMEOVER) -->
+        <div id="gameover-screen" class="overlay-screen hidden">
+            <div class="modal-card">
+                <div class="icon-banner">🌊🐬👑</div>
+                <div class="modal-title">Заплив завершено!</div>
+                <p class="modal-subtitle">Чудова підводна пригода! Можеш грати скільки завгодно разів.</p>
+                <div class="info-pill">🐚 Зібрано скарбів: <span id="final-score-val">0</span></div>
+                <div class="info-pill">🏆 Рекорд: <span id="gameover-best-val">0</span></div>
+                <button id="retry-btn" class="primary-btn">Пливти ще раз</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Універсальний інструмент масштабування (Лупа) -->
+    <div id="zoom-controls">
+        <button id="zoom-out-btn" title="Віддалити">➖</button>
+        <button id="zoom-in-btn" title="Наблизити">➕</button>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. КОНФІГУРАЦІЯ LMS, БАЗА ПИТАНЬ ТА FIREBASE
+           ========================================================================= */
+        const FIREBASE_DB_URL = "https://lesson-13c44-default-rtdb.firebaseio.com";
+        const FIREBASE_PROJECT_ID = "lesson-13c44";
+
+        // Автоматичне отримання та розкодування gameId з назви HTML-файлу
+        function getDecodedGameId() {
+            try {
+                const path = window.location.pathname || "";
+                let fileName = path.substring(path.lastIndexOf("/") + 1);
+                fileName = decodeURIComponent(fileName);
+                let cleanId = fileName.replace(/\.html?$/i, "").trim();
+                if (!cleanId) {
+                    cleanId = "happy_dolphin_ocean";
+                }
+                return cleanId.replace(/[.$#[\]\/]/g, "_");
+            } catch (e) {
+                return "happy_dolphin_ocean";
+            }
+        }
+
+        const GAME_ID = getDecodedGameId();
+        const urlParams = new URLSearchParams(window.location.search);
+        const reportUserParam = urlParams.get("reportUser");
+        const reportDateParam = urlParams.get("reportDate");
+        const isTeacherReviewMode = Boolean(reportUserParam && reportDateParam);
+
+        // 10 завдань для старшої групи (3–4 класи):
+        // 1–5: Українська мова (корінь і спільнокореневі слова, закінчення, підмет і присудок, рід і число іменника, частини мови)
+        // 6–10: Математика (прості рівняння на додавання й віднімання, алгоритм і перевірка)
+        const QUESTION_POOL = [
+            {
+                id: "q1",
+                question: "Обери рядок, у якому всі слова є спільнокореневими (мають спільний корінь і близьке значення):",
+                options: [
+                    "сад, садок, садовий",
+                    "гора, горіх, горщик",
+                    "ліс, лис, лист",
+                    "дім, дим, день"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "q2",
+                question: "Яке закінчення у слові «книжка» (зміни слово: книжка, книжки, книжкою)?",
+                options: [
+                    "-ка",
+                    "-а",
+                    "-жка",
+                    "нульове закінчення"
+                ],
+                correctIndex: 1
+            },
+            {
+                id: "q3",
+                question: "Знайди підмет і присудок (головні члени) у реченні: «Пухнастий сніг тихо падає на землю.»",
+                options: [
+                    "пухнастий сніг",
+                    "сніг падає",
+                    "падає на землю",
+                    "тихо падає"
+                ],
+                correctIndex: 1
+            },
+            {
+                id: "q4",
+                question: "Визнач рід і число іменника «озеро»:",
+                options: [
+                    "чоловічий рід, однина",
+                    "жіночий рід, однина",
+                    "середній рід, однина",
+                    "середній рід, множина"
+                ],
+                correctIndex: 2
+            },
+            {
+                id: "q5",
+                question: "У якому рядку слова записано в такому порядку: іменник, прикметник, дієслово?",
+                options: [
+                    "зима, холодний, малювати",
+                    "холодний, зима, малювати",
+                    "малювати, зима, холодний",
+                    "зима, малювати, холодний"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "q6",
+                question: "Розв’яжи рівняння (знайди невідомий доданок): x + 28 = 65",
+                options: [
+                    "x = 93",
+                    "x = 37",
+                    "x = 47",
+                    "x = 33"
+                ],
+                correctIndex: 1
+            },
+            {
+                id: "q7",
+                question: "Розв’яжи рівняння (знайди невідоме зменшуване): x − 34 = 49",
+                options: [
+                    "x = 15",
+                    "x = 73",
+                    "x = 83",
+                    "x = 85"
+                ],
+                correctIndex: 2
+            },
+            {
+                id: "q8",
+                question: "Розв’яжи рівняння (знайди невідомий від’ємник): 72 − x = 26",
+                options: [
+                    "x = 98",
+                    "x = 56",
+                    "x = 44",
+                    "x = 46"
+                ],
+                correctIndex: 3
+            },
+            {
+                id: "q9",
+                question: "Якою дією потрібно знайти невідоме зменшуване у рівнянні x − 19 = 35?",
+                options: [
+                    "x = 35 + 19",
+                    "x = 35 − 19",
+                    "x = 19 − 35",
+                    "x = 35 + 19 + 19"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "q10",
+                question: "Учень розв’язав рівняння 45 + x = 82 і отримав x = 37. Який запис є правильною ПЕРЕВІРКОЮ?",
+                options: [
+                    "45 + 37 = 82",
+                    "82 + 37 = 119",
+                    "45 − 37 = 8",
+                    "82 + 45 = 127"
+                ],
+                correctIndex: 0
+            }
+        ];
+
+        let currentStudentName = "";
+        let selectedHomeworkQuestions = []; // 10 питань для поточного учня
+        let studentChoices = {};            // { index: selectedOptionIndex }
+
+        // DOM-елементи
+        const authOverlay = document.getElementById("auth-overlay");
+        const studentNameInput = document.getElementById("student-name-input");
+        const authStartBtn = document.getElementById("auth-start-btn");
+
+        const homeworkScreen = document.getElementById("homework-screen");
+        const hwCardContainer = document.getElementById("hw-card-container");
+        const hwMainTitle = document.getElementById("hw-main-title");
+        const hwMainSubtitle = document.getElementById("hw-main-subtitle");
+        const questionsListEl = document.getElementById("questions-list");
+        const hwWarningMsg = document.getElementById("hw-warning-msg");
+        const submitHwBtn = document.getElementById("submit-hw-btn");
+        const hwSubmittedBox = document.getElementById("hw-submitted-box");
+        const unlockGameBtn = document.getElementById("unlock-game-btn");
+
+        const hudBar = document.getElementById("hud-bar");
+        const hudUserName = document.getElementById("hud-user-name");
+        const hudScore = document.getElementById("hud-score");
+        const hudBest = document.getElementById("hud-best");
+        const menuBestScore = document.getElementById("menu-best-score");
+        const finalScoreVal = document.getElementById("final-score-val");
+        const gameoverBestVal = document.getElementById("gameover-best-val");
+        const livesDisplay = document.getElementById("lives-display");
+
+        const menuScreen = document.getElementById("menu-screen");
+        const pauseScreen = document.getElementById("pause-screen");
+        const gameoverScreen = document.getElementById("gameover-screen");
+
+        const playBtn = document.getElementById("play-btn");
+        const pauseBtn = document.getElementById("pause-btn");
+        const resumeBtn = document.getElementById("resume-btn");
+        const restartPauseBtn = document.getElementById("restart-pause-btn");
+        const retryBtn = document.getElementById("retry-btn");
+        const teacherBanner = document.getElementById("teacher-banner");
+
+        /* =========================================================================
+           2. УНІВЕРСАЛЬНИЙ ІНСТРУМЕНТ МАСШТАБУВАННЯ (ЛУПА)
+           ========================================================================= */
+        let currentZoom = 1;
+        const zoomContainer = document.getElementById("zoom-container");
+        const zoomInBtn = document.getElementById("zoom-in-btn");
+        const zoomOutBtn = document.getElementById("zoom-out-btn");
+
+        function applyZoom() {
+            zoomContainer.style.transform = `scale(${currentZoom})`;
+        }
+
+        zoomInBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            currentZoom = Math.min(1.5, +(currentZoom + 0.1).toFixed(2));
+            applyZoom();
+        });
+
+        zoomOutBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            currentZoom = Math.max(0.6, +(currentZoom - 0.1).toFixed(2));
+            applyZoom();
+        });
+
+        /* =========================================================================
+           3. ДОПОМІЖНІ ФУНКЦІЇ ДАТИ ТА ПЕРЕВІРКИ СТАТУСУ ДЗ У ЖУРНАЛІ
+           ========================================================================= */
+        function getFormattedDateParts() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, "0");
+            const mm = String(now.getMonth() + 1).padStart(2, "0");
+            const yyyy = now.getFullYear();
+            return {
+                monthYear: `${mm}-${yyyy}`,
+                fullDate: `${dd}-${mm}-${yyyy}`
+            };
+        }
+
+        function getSanitizedStudentKey(name) {
+            return (name || "Учень").trim().replace(/[.$#[\]\/]/g, "_");
+        }
+
+        function getLocalHwStorageKey(studentName) {
+            const { fullDate } = getFormattedDateParts();
+            return `hw_completed_${GAME_ID}_${getSanitizedStudentKey(studentName)}_${fullDate}`;
+        }
+
+        // Перевіряємо, чи дитина вже відправляла ДЗ сьогодні (щоб не давати питання вдруге і не дублювати звіти)
+        async function checkIfHomeworkAlreadySubmitted(studentName) {
+            const localKey = getLocalHwStorageKey(studentName);
+            if (localStorage.getItem(localKey) === "true") {
+                return true;
+            }
+
+            const { monthYear, fullDate } = getFormattedDateParts();
+            const safeStudent = getSanitizedStudentKey(studentName);
+            const checkUrl = `${FIREBASE_DB_URL}/homework_reports/${encodeURIComponent(monthYear)}/${encodeURIComponent(fullDate)}/${encodeURIComponent(GAME_ID)}/${encodeURIComponent(safeStudent)}.json`;
+
+            try {
+                const res = await fetch(checkUrl);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.score) {
+                        localStorage.setItem(localKey, "true");
+                        return true;
+                    }
+                }
+            } catch (err) {
+                // Якщо мережа тимчасово недоступна, покладаємося на localStorage
+            }
+            return false;
+        }
+
+        /* =========================================================================
+           4. ГЕНЕРАЦІЯ 10 ПИТАНЬ ТА ВІДПРАВКА В FIREBASE
+           ========================================================================= */
+        function pickTenQuestions() {
+            return [...QUESTION_POOL].slice(0, 10);
+        }
+
+        function renderHomeworkQuestions() {
+            selectedHomeworkQuestions = pickTenQuestions();
+            studentChoices = {};
+            questionsListEl.innerHTML = "";
+            hwWarningMsg.style.display = "none";
+
+            selectedHomeworkQuestions.forEach((qObj, qIdx) => {
+                const card = document.createElement("div");
+                card.className = "question-card";
+
+                const title = document.createElement("div");
+                title.className = "question-title";
+                title.textContent = `${qIdx + 1}. ${qObj.question}`;
+                card.appendChild(title);
+
+                const grid = document.createElement("div");
+                grid.className = "options-grid";
+
+                qObj.options.forEach((optText, optIdx) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "option-btn";
+                    btn.textContent = optText;
+
+                    btn.addEventListener("click", () => {
+                        if (isTeacherReviewMode) return;
+                        studentChoices[qIdx] = optIdx;
+                        hwWarningMsg.style.display = "none";
+
+                        Array.from(grid.children).forEach(child => child.classList.remove("selected"));
+                        btn.classList.add("selected");
+                    });
+
+                    grid.appendChild(btn);
+                });
+
+                card.appendChild(grid);
+                questionsListEl.appendChild(card);
+            });
+        }
+
+        async function submitHomeworkToJournal() {
+            if (isTeacherReviewMode) return;
+
+            if (Object.keys(studentChoices).length < selectedHomeworkQuestions.length) {
+                hwWarningMsg.style.display = "block";
+                return;
+            }
+
+            submitHwBtn.disabled = true;
+            submitHwBtn.textContent = "⏳ Відправка...";
+
+            let correctCount = 0;
+            const rawAnswers = selectedHomeworkQuestions.map((qObj, qIdx) => {
+                const chosenIdx = studentChoices[qIdx];
+                const isCorrect = chosenIdx === qObj.correctIndex;
+                if (isCorrect) {
+                    correctCount++;
+                }
+                return {
+                    questionId: qObj.id,
+                    questionText: qObj.question,
+                    options: qObj.options,
+                    selectedIndex: chosenIdx,
+                    selectedText: qObj.options[chosenIdx],
+                    correctIndex: qObj.correctIndex,
+                    correctText: qObj.options[qObj.correctIndex],
+                    isCorrect: isCorrect
+                };
+            });
+
+            const totalQuestions = selectedHomeworkQuestions.length;
+            const formattedScore = `Вірно ${correctCount} із ${totalQuestions}`;
+            const { monthYear, fullDate } = getFormattedDateParts();
+            const safeStudent = getSanitizedStudentKey(currentStudentName);
+
+            const reportPayload = {
+                studentName: currentStudentName,
+                gameId: GAME_ID,
+                score: formattedScore,
+                timestamp: new Date().toISOString(),
+                date: fullDate,
+                rawAnswers: rawAnswers
+            };
+
+            const firebasePath = `${FIREBASE_DB_URL}/homework_reports/${encodeURIComponent(monthYear)}/${encodeURIComponent(fullDate)}/${encodeURIComponent(GAME_ID)}/${encodeURIComponent(safeStudent)}.json`;
+
+            try {
+                await fetch(firebasePath, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(reportPayload)
+                });
+            } catch (err) {
+                // Навіть при збої мережі зберігаємо локальний прапорець, щоб не блокувати дитину
+            }
+
+            // Позначаємо, що ця дитина вже здала ДЗ сьогодні
+            localStorage.setItem(getLocalHwStorageKey(currentStudentName), "true");
+
+            // Блокуємо зміну відповідей, НЕ підсвічуємо правильні/неправильні і НЕ показуємо бали дитині
+            hwCardContainer.classList.add("teacher-locked");
+            submitHwBtn.classList.add("hidden");
+            hwWarningMsg.style.display = "none";
+            hwSubmittedBox.style.display = "block";
+        }
+
+        submitHwBtn.addEventListener("click", submitHomeworkToJournal);
+
+        unlockGameBtn.addEventListener("click", () => {
+            openUnlimitedGameAccess();
+        });
+
+        function openUnlimitedGameAccess() {
+            homeworkScreen.classList.add("hidden");
+            hudBar.classList.remove("hidden");
+            menuScreen.classList.remove("hidden");
+            initNewGame();
+            gameState = GAME_STATES.MENU;
+        }
+
+        /* =========================================================================
+           5. РЕЖИМ ПЕРЕВІРКИ ВЧИТЕЛЯ (?reportUser=...&reportDate=...)
+           ========================================================================= */
+        async function initTeacherReviewMode() {
+            const cleanUser = decodeURIComponent(reportUserParam);
+            const cleanDate = decodeURIComponent(reportDateParam);
+
+            const dateParts = cleanDate.split("-");
+            const monthYear = dateParts.length === 3 ? `${dateParts[1]}-${dateParts[2]}` : getFormattedDateParts().monthYear;
+
+            // Відкривається без вводу імені
+            authOverlay.classList.add("hidden");
+            hudBar.classList.add("hidden");
+            menuScreen.classList.add("hidden");
+            pauseScreen.classList.add("hidden");
+            gameoverScreen.classList.add("hidden");
+
+            // Плашка вчителя
+            teacherBanner.style.display = "block";
+            teacherBanner.textContent = `👀 Режим перевірки: Робота учня ${cleanUser}`;
+
+            // Показуємо екран домашнього завдання у заблокованому режимі
+            homeworkScreen.classList.remove("hidden");
+            homeworkScreen.style.paddingTop = "65px";
+            hwCardContainer.classList.add("teacher-locked");
+            submitHwBtn.classList.add("hidden");
+            hwSubmittedBox.style.display = "none";
+
+            hwMainTitle.textContent = `📋 Перевірка ДЗ: ${cleanUser}`;
+            hwMainSubtitle.textContent = "Завантаження відповідей учня з бази даних...";
+            questionsListEl.innerHTML = "";
+
+            try {
+                const directUrl = `${FIREBASE_DB_URL}/homework_reports/${encodeURIComponent(monthYear)}/${encodeURIComponent(cleanDate)}/${encodeURIComponent(GAME_ID)}/${encodeURIComponent(cleanUser)}.json`;
+                let res = await fetch(directUrl);
+                let reportData = await res.json();
+
+                if (!reportData) {
+                    const dayUrl = `${FIREBASE_DB_URL}/homework_reports/${encodeURIComponent(monthYear)}/${encodeURIComponent(cleanDate)}.json`;
+                    const dayRes = await fetch(dayUrl);
+                    const dayObj = await dayRes.json();
+                    if (dayObj) {
+                        for (const gKey of Object.keys(dayObj)) {
+                            if (dayObj[gKey] && dayObj[gKey][cleanUser]) {
+                                reportData = dayObj[gKey][cleanUser];
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (reportData && reportData.rawAnswers) {
+                    renderTeacherHighlightedQuiz(reportData);
+                } else {
+                    hwMainSubtitle.textContent = "Звіт учня за вказану дату не знайдено у базі даних.";
+                }
+            } catch (e) {
+                hwMainSubtitle.textContent = "Помилка завантаження даних із Firebase.";
+            }
+        }
+
+        function renderTeacherHighlightedQuiz(reportData) {
+            const answers = Array.isArray(reportData.rawAnswers)
+                ? reportData.rawAnswers
+                : Object.values(reportData.rawAnswers || {});
+
+            hwMainSubtitle.textContent = `Результат: ${reportData.score || ""} | Дата: ${reportData.date || reportDateParam}`;
+            questionsListEl.innerHTML = "";
+
+            answers.forEach((ans, idx) => {
+                const card = document.createElement("div");
+                card.className = "question-card";
+
+                const title = document.createElement("div");
+                title.className = "question-title";
+                title.textContent = `${idx + 1}. ${ans.questionText || "Запитання"}`;
+                card.appendChild(title);
+
+                const grid = document.createElement("div");
+                grid.className = "options-grid";
+
+                const optionsArr = Array.isArray(ans.options) ? ans.options : [];
+                optionsArr.forEach((optText, optIdx) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "option-btn";
+                    btn.textContent = optText;
+
+                    // 1. Правильна відповідь, яку обрав учень -> зелений
+                    if (optIdx === ans.correctIndex && optIdx === ans.selectedIndex) {
+                        btn.classList.add("review-correct-selected");
+                    }
+                    // 2. Помилка учня -> червоний
+                    else if (optIdx === ans.selectedIndex && optIdx !== ans.correctIndex) {
+                        btn.classList.add("review-wrong-selected");
+                    }
+                    // 3. Правильна відповідь, яку учень НЕ обрав -> зелена рамка
+                    else if (optIdx === ans.correctIndex && optIdx !== ans.selectedIndex) {
+                        btn.classList.add("review-correct-missed");
+                    }
+
+                    grid.appendChild(btn);
+                });
+
+                card.appendChild(grid);
+                questionsListEl.appendChild(card);
+            });
+        }
+
+        /* =========================================================================
+           6. СИНТЕЗАТОР ЗВУКІВ WEB AUDIO API (БЕЗ ЗОВНІШНІХ ФАЙЛІВ)
+           ========================================================================= */
+        class OceanSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.marimbaNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === "suspended") {
+                    this.ctx.resume();
+                }
+            }
+
+            playPearlCollect(comboIndex = 0) {
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const freq = this.marimbaNotes[comboIndex % this.marimbaNotes.length];
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, now);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.16);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+
+            playTreasureFanfare() {
+                this.init();
+                if (!this.ctx) return;
+
+                const chord = [523.25, 659.25, 783.99, 1046.5];
+                chord.forEach((f, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.06;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(f, now);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                });
+            }
+
+            playUrchinBump() {
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(175, now);
+                osc.frequency.exponentialRampToValueAtTime(60, now + 0.32);
+
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            }
+        }
+
+        const soundEngine = new OceanSoundEngine();
+
+        /* =========================================================================
+           7. МЕХАНІКА ГРИ «ВЕСЕЛИЙ ДЕЛЬФІНЧИК: ОКЕАНСЬКІ СКАРБИ»
+           ========================================================================= */
+        const GAME_STATES = {
+            HOMEWORK: "HOMEWORK",
+            MENU: "MENU",
+            PLAYING: "PLAYING",
+            PAUSED: "PAUSED",
+            GAMEOVER: "GAMEOVER",
+            REVIEW: "REVIEW"
+        };
+
+        let gameState = GAME_STATES.HOMEWORK;
+        const canvas = document.getElementById("game-canvas");
+        const ctx = canvas.getContext("2d");
+
+        let viewportWidth = window.innerWidth;
+        let viewportHeight = window.innerHeight;
+        let dpr = window.devicePixelRatio || 1;
+
+        const MAX_LIVES = 3;
+        let score = 0;
+        let lives = MAX_LIVES;
+        let combo = 0;
+        let bestDolphinScore = parseInt(localStorage.getItem("bestDolphinScore") || "0", 10);
+
+        // Стан гравця (Веселий Дельфінчик)
+        const dolphin = {
+            x: 130,
+            y: 300,
+            targetY: 300,
+            targetX: 130,
+            radius: 34,
+            speed: 440,
+            tailAngle: 0,
+            pitchAngle: 0,
+            hasBubbleShield: false,
+            magnetTimer: 0
+        };
+
+        const keysPressed = {
+            up: false,
+            down: false,
+            left: false,
+            right: false
+        };
+
+        let oceanEntities = [];    // Перлини, золоті скрині, бульбашки-щити, магніти, риби-їжаки та медузи
+        let bgBubbles = [];        // Бульбашки повітря, що підіймаються з морського дна
+        let seaweeds = [];         // Морські водорості та корали на дні
+        let particles = [];        // Водні бризки та блискітки
+        let floatingTexts = [];    // Спливаючі написи (+10, Скриня!, Щит!)
+        let spawnTimer = 0;
+        let gameTime = 0;
+        let lastFrameTime = performance.now();
+
+        function initOceanEnvironment() {
+            bgBubbles = [];
+            for (let i = 0; i < 36; i++) {
+                bgBubbles.push({
+                    x: Math.random() * viewportWidth,
+                    y: Math.random() * viewportHeight,
+                    r: 2 + Math.random() * 6,
+                    speed: 25 + Math.random() * 45,
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+
+            seaweeds = [];
+            const weedCount = Math.max(10, Math.floor(viewportWidth / 65));
+            const colors = ["#00b894", "#00cec9", "#55efc4", "#ff7675", "#fd79a8"];
+            for (let i = 0; i < weedCount; i++) {
+                seaweeds.push({
+                    x: i * 75 + Math.random() * 35,
+                    height: 55 + Math.random() * 65,
+                    color: colors[i % colors.length],
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function resizeCanvas() {
+            viewportWidth = window.innerWidth;
+            viewportHeight = window.innerHeight;
+            dpr = window.devicePixelRatio || 1;
+
+            canvas.width = Math.floor(viewportWidth * dpr);
+            canvas.height = Math.floor(viewportHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (bgBubbles.length === 0) {
+                initOceanEnvironment();
+            }
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        function initNewGame() {
+            score = 0;
+            lives = MAX_LIVES;
+            combo = 0;
+            gameTime = 0;
+            spawnTimer = 0;
+            oceanEntities = [];
+            particles = [];
+            floatingTexts = [];
+
+            dolphin.x = Math.min(160, viewportWidth * 0.25);
+            dolphin.y = viewportHeight * 0.5;
+            dolphin.targetX = dolphin.x;
+            dolphin.targetY = dolphin.y;
+            dolphin.hasBubbleShield = false;
+            dolphin.magnetTimer = 0;
+
+            updateHudUI();
+        }
+
+        function updateHudUI() {
+            hudScore.textContent = score;
+            hudBest.textContent = bestDolphinScore;
+            menuBestScore.textContent = bestDolphinScore;
+            livesDisplay.textContent = "❤️".repeat(Math.max(0, lives)) + "🤍".repeat(Math.max(0, MAX_LIVES - lives));
+        }
+
+        // Генерація морських об'єктів справа наліво
+        function spawnOceanEntity() {
+            const topMargin = 85;
+            const bottomMargin = 85;
+            const y = topMargin + Math.random() * Math.max(100, viewportHeight - topMargin - bottomMargin);
+            const speedScale = 1 + Math.min(1.25, gameTime / 85);
+            const speed = (210 + Math.random() * 110) * speedScale;
+
+            const roll = Math.random();
+            let type = "pearl";
+            let radius = 22;
+
+            if (roll < 0.50) {
+                type = "pearl";      // Мушля з перлиною (+10)
+            } else if (roll < 0.67) {
+                type = "chest";      // Золота скриня скарбів (+30)
+                radius = 26;
+            } else if (roll < 0.89) {
+                type = Math.random() < 0.5 ? "puffer" : "jellyfish"; // Перешкода
+                radius = 28;
+            } else if (roll < 0.94) {
+                type = "magnet";     // Підводний магніт скарбів
+            } else if (roll < 0.98) {
+                type = "shield";     // Захисна бульбашка
+            } else {
+                type = "heart";      // Бонусне сердечко
+            }
+
+            oceanEntities.push({
+                x: viewportWidth + 50,
+                y: y,
+                baseY: y,
+                vx: -speed,
+                radius: radius,
+                type: type,
+                phase: Math.random() * Math.PI * 2,
+                waveAmp: type === "jellyfish" ? 38 : 14
+            });
+        }
+
+        function addWaterSparkles(x, y, color) {
+            for (let i = 0; i < 16; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 45 + Math.random() * 150;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    r: 3 + Math.random() * 4,
+                    color: color,
+                    alpha: 1
+                });
+            }
+        }
+
+        function addFloatingText(text, x, y, color = "#ffd166") {
+            floatingTexts.push({
+                text: text,
+                x: x,
+                y: y,
+                vy: -50,
+                alpha: 1,
+                color: color
+            });
+        }
+
+        /* =========================================================================
+           8. ОНОВЛЕННЯ ФІЗИКИ ТА МАЛЮВАННЯ ПІДВОДНОГО СВІТУ НА CANVAS
+           ========================================================================= */
+        function updateGame(dt) {
+            gameTime += dt;
+            dolphin.tailAngle += dt * 11;
+
+            // Рух фонових бульбашок вгору
+            bgBubbles.forEach(b => {
+                b.y -= b.speed * dt;
+                b.x += Math.sin(gameTime * 2 + b.wobble) * 15 * dt;
+                if (b.y < -15) {
+                    b.y = viewportHeight + 15;
+                    b.x = Math.random() * viewportWidth;
+                }
+            });
+
+            if (gameState !== GAME_STATES.PLAYING) return;
+
+            if (dolphin.magnetTimer > 0) {
+                dolphin.magnetTimer = Math.max(0, dolphin.magnetTimer - dt);
+            }
+
+            // Керування з клавіатури
+            if (keysPressed.up) dolphin.targetY -= dolphin.speed * dt;
+            if (keysPressed.down) dolphin.targetY += dolphin.speed * dt;
+            if (keysPressed.left) dolphin.targetX -= dolphin.speed * dt;
+            if (keysPressed.right) dolphin.targetX += dolphin.speed * dt;
+
+            // Обмеження координат дельфінчика в межах екрана
+            dolphin.targetX = Math.max(55, Math.min(viewportWidth - 55, dolphin.targetX));
+            dolphin.targetY = Math.max(75, Math.min(viewportHeight - 65, dolphin.targetY));
+
+            const dy = dolphin.targetY - dolphin.y;
+            dolphin.pitchAngle = Math.max(-0.42, Math.min(0.42, dy * 0.0045));
+
+            dolphin.x += (dolphin.targetX - dolphin.x) * Math.min(1, dt * 12);
+            dolphin.y += (dolphin.targetY - dolphin.y) * Math.min(1, dt * 12);
+
+            // Спавн об'єктів
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnOceanEntity();
+                spawnTimer = Math.max(0.34, 0.75 - Math.min(0.35, gameTime / 130));
+            }
+
+            // Оновлення морських об'єктів
+            for (let i = oceanEntities.length - 1; i >= 0; i--) {
+                const ent = oceanEntities[i];
+                ent.x += ent.vx * dt;
+                ent.y = ent.baseY + Math.sin(gameTime * 3 + ent.phase) * ent.waveAmp;
+
+                // Дія водного магніту на перлини та скрині
+                if (dolphin.magnetTimer > 0 && (ent.type === "pearl" || ent.type === "chest")) {
+                    const dx = dolphin.x - ent.x;
+                    const dy = dolphin.y - ent.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 290 && dist > 1) {
+                        ent.x += (dx / dist) * 380 * dt;
+                        ent.baseY += (dy / dist) * 380 * dt;
+                        ent.y = ent.baseY;
+                    }
+                }
+
+                // Перевірка зіткнення з дельфінчиком
+                const distToDolphin = Math.hypot(ent.x - dolphin.x, ent.y - dolphin.y);
+                if (distToDolphin < ent.radius + dolphin.radius - 4) {
+                    handleEntityCollision(ent);
+                    oceanEntities.splice(i, 1);
+                    continue;
+                }
+
+                if (ent.x < -70) {
+                    oceanEntities.splice(i, 1);
+                }
+            }
+
+            // Оновлення частинок
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.alpha -= 1.4 * dt;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Оновлення плаваючих написів
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.alpha -= 0.95 * dt;
+                if (ft.alpha <= 0) {
+                    floatingTexts.splice(i, 1);
+                }
+            }
+        }
+
+        function handleEntityCollision(ent) {
+            if (ent.type === "pearl") {
+                combo++;
+                const pts = combo >= 5 ? 20 : 10;
+                score += pts;
+                soundEngine.playPearlCollect(combo);
+                addWaterSparkles(ent.x, ent.y, "#90e0ef");
+                addFloatingText(combo >= 5 ? `🔥 Комбо +${pts}!` : `+${pts} 🐚`, ent.x, ent.y - 12, "#caf0f8");
+            } else if (ent.type === "chest") {
+                combo++;
+                score += 30;
+                soundEngine.playTreasureFanfare();
+                addWaterSparkles(ent.x, ent.y, "#ffd166");
+                addFloatingText("+30 👑 Скарб!", ent.x, ent.y - 12, "#ffd166");
+            } else if (ent.type === "magnet") {
+                dolphin.magnetTimer = 7.5;
+                soundEngine.playTreasureFanfare();
+                addWaterSparkles(ent.x, ent.y, "#48cae4");
+                addFloatingText("🧲 Магніт скарбів!", ent.x, ent.y - 12, "#90e0ef");
+            } else if (ent.type === "shield") {
+                dolphin.hasBubbleShield = true;
+                soundEngine.playTreasureFanfare();
+                addWaterSparkles(ent.x, ent.y, "#72efdd");
+                addFloatingText("🫧 Захисна бульбашка!", ent.x, ent.y - 12, "#72efdd");
+            } else if (ent.type === "heart") {
+                if (lives < MAX_LIVES) {
+                    lives++;
+                    addFloatingText("+1 ❤️ Життя!", ent.x, ent.y - 12, "#ff758f");
+                } else {
+                    score += 35;
+                    addFloatingText("+35 💖 Бонус!", ent.x, ent.y - 12, "#ff758f");
+                }
+                soundEngine.playTreasureFanfare();
+                addWaterSparkles(ent.x, ent.y, "#ff758f");
+            } else if (ent.type === "puffer" || ent.type === "jellyfish") {
+                if (dolphin.hasBubbleShield) {
+                    dolphin.hasBubbleShield = false;
+                    soundEngine.playTreasureFanfare();
+                    addWaterSparkles(ent.x, ent.y, "#72efdd");
+                    addFloatingText("🫧 Бульбашка захистила!", ent.x, ent.y - 12, "#72efdd");
+                } else {
+                    lives--;
+                    combo = 0;
+                    soundEngine.playUrchinBump();
+                    addWaterSparkles(ent.x, ent.y, "#ff6b6b");
+                    addFloatingText("Ой! Колючка -1 ❤️", ent.x, ent.y - 12, "#ff6b6b");
+
+                    if (lives <= 0) {
+                        checkBestScore();
+                        updateHudUI();
+                        triggerGameOver();
+                        return;
+                    }
+                }
+            }
+
+            checkBestScore();
+            updateHudUI();
+        }
+
+        function checkBestScore() {
+            if (score > bestDolphinScore) {
+                bestDolphinScore = score;
+                localStorage.setItem("bestDolphinScore", String(bestDolphinScore));
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = GAME_STATES.GAMEOVER;
+            finalScoreVal.textContent = score;
+            gameoverBestVal.textContent = bestDolphinScore;
+            gameoverScreen.classList.remove("hidden");
+        }
+
+        // Малювання Веселого Дельфінчика на Canvas
+        function drawHappyDolphin() {
+            ctx.save();
+            ctx.translate(dolphin.x, dolphin.y);
+            ctx.rotate(dolphin.pitchAngle);
+
+            // Захисна райдужна бульбашка
+            if (dolphin.hasBubbleShield) {
+                ctx.beginPath();
+                ctx.arc(0, 0, 50, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(114, 239, 221, 0.24)";
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "#72efdd";
+                ctx.stroke();
+            }
+
+            // Хвилі магніту
+            if (dolphin.magnetTimer > 0) {
+                const r = 42 + (Math.sin(gameTime * 8) + 1) * 12;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "rgba(255, 209, 102, 0.7)";
+                ctx.stroke();
+            }
+
+            // Хвостовий плавець (анімований)
+            const tailSwing = Math.sin(dolphin.tailAngle) * 8;
+            ctx.fillStyle = "#0096c7";
+            ctx.beginPath();
+            ctx.moveTo(-28, 0);
+            ctx.lineTo(-46, -14 + tailSwing);
+            ctx.lineTo(-40, 0 + tailSwing * 0.5);
+            ctx.lineTo(-46, 14 + tailSwing);
+            ctx.closePath();
+            ctx.fill();
+
+            // Верхній спинний плавець
+            ctx.fillStyle = "#0077b6";
+            ctx.beginPath();
+            ctx.moveTo(-6, -14);
+            ctx.quadraticCurveTo(-14, -32, -22, -14);
+            ctx.closePath();
+            ctx.fill();
+
+            // Гладеньке тіло дельфінчика
+            const bodyGrad = ctx.createLinearGradient(0, -22, 0, 22);
+            bodyGrad.addColorStop(0, "#48cae4");
+            bodyGrad.addColorStop(0.65, "#0096c7");
+            bodyGrad.addColorStop(1, "#caf0f8");
+
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 34, 19, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Носик (дзьобик) дельфінчика
+            ctx.fillStyle = "#48cae4";
+            ctx.beginPath();
+            ctx.ellipse(32, 3, 12, 6, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Світлий животик
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.ellipse(3, 9, 23, 8, 0, 0, Math.PI);
+            ctx.fill();
+
+            // Бічний плавець
+            ctx.fillStyle = "#0077b6";
+            ctx.beginPath();
+            ctx.moveTo(2, 8);
+            ctx.quadraticCurveTo(-6, 25, -14, 14);
+            ctx.closePath();
+            ctx.fill();
+
+            // Оченятко з бліком та усмішка
+            ctx.fillStyle = "#03045e";
+            ctx.beginPath();
+            ctx.arc(18, -4, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(19.2, -5.2, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Рожева щічка
+            ctx.fillStyle = "rgba(255, 117, 143, 0.55)";
+            ctx.beginPath();
+            ctx.arc(13, 3, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawOceanEntity(ent) {
+            ctx.save();
+            ctx.translate(ent.x, ent.y);
+
+            ctx.font = "36px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            if (ent.type === "pearl") {
+                ctx.shadowColor = "#90e0ef";
+                ctx.shadowBlur = 12;
+                ctx.fillText("🐚", 0, 0);
+            } else if (ent.type === "chest") {
+                ctx.shadowColor = "#ffd166";
+                ctx.shadowBlur = 14;
+                ctx.fillText("👑", 0, 0);
+            } else if (ent.type === "magnet") {
+                ctx.fillText("🧲", 0, 0);
+            } else if (ent.type === "shield") {
+                ctx.fillText("🫧", 0, 0);
+            } else if (ent.type === "heart") {
+                ctx.fillText("💖", 0, 0);
+            } else if (ent.type === "puffer") {
+                ctx.fillText("🐡", 0, 0);
+            } else if (ent.type === "jellyfish") {
+                ctx.fillText("🪼", 0, 0);
+            }
+
+            ctx.restore();
+        }
+
+        function renderGame() {
+            ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+
+            // 1. Сонячні промені крізь товщу води
+            ctx.save();
+            ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+            for (let i = 0; i < 4; i++) {
+                const beamX = (i * 260 + Math.sin(gameTime * 0.4 + i) * 30) % (viewportWidth + 200) - 100;
+                ctx.beginPath();
+                ctx.moveTo(beamX, 0);
+                ctx.lineTo(beamX + 90, 0);
+                ctx.lineTo(beamX - 40, viewportHeight);
+                ctx.lineTo(beamX - 150, viewportHeight);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 2. Бульбашки повітря
+            ctx.save();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.lineWidth = 1.5;
+            bgBubbles.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 3. Піщане дно та хвилясті водорості
+            ctx.save();
+            seaweeds.forEach(w => {
+                const sway = Math.sin(gameTime * 2.5 + w.phase) * 14;
+                ctx.strokeStyle = w.color;
+                ctx.lineWidth = 8;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(w.x, viewportHeight);
+                ctx.quadraticCurveTo(w.x + sway, viewportHeight - w.height * 0.5, w.x + sway * 0.6, viewportHeight - w.height);
+                ctx.stroke();
+            });
+
+            ctx.fillStyle = "#f4a261";
+            ctx.fillRect(0, viewportHeight - 18, viewportWidth, 18);
+            ctx.restore();
+
+            // 4. Морські об'єкти (перлини, скрині, риби-їжаки)
+            oceanEntities.forEach(ent => {
+                drawOceanEntity(ent);
+            });
+
+            // 5. Веселий Дельфінчик
+            drawHappyDolphin();
+
+            // 6. Частинки блискіток
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 7. Плаваючі написи
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.font = "bold 22px Arial";
+                ctx.textAlign = "center";
+                ctx.strokeStyle = "#03045e";
+                ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+        }
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            updateGame(dt);
+            renderGame();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        /* =========================================================================
+           9. ОБРОБНИКИ ПОДІЙ ІГРИ (МИША, ТАЧСКРІН, КЛАВІАТУРА ТА КНОПКИ)
+           ========================================================================= */
+        function handlePointerTarget(clientX, clientY) {
+            if (gameState !== GAME_STATES.PLAYING || isTeacherReviewMode) return;
+            dolphin.targetX = clientX;
+            dolphin.targetY = clientY;
+        }
+
+        canvas.addEventListener("pointermove", (e) => {
+            handlePointerTarget(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener("pointerdown", (e) => {
+            handlePointerTarget(e.clientX, e.clientY);
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (document.activeElement === studentNameInput) return;
+            if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
+                keysPressed.up = true;
+            } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+                keysPressed.down = true;
+            } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+                keysPressed.left = true;
+            } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+                keysPressed.right = true;
+            }
+        });
+
+        window.addEventListener("keyup", (e) => {
+            if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
+                keysPressed.up = false;
+            } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+                keysPressed.down = false;
+            } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+                keysPressed.left = false;
+            } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+                keysPressed.right = false;
+            }
+        });
+
+        playBtn.addEventListener("click", () => {
+            if (isTeacherReviewMode) return;
+            soundEngine.init();
+            menuScreen.classList.add("hidden");
+            initNewGame();
+            gameState = GAME_STATES.PLAYING;
+        });
+
+        pauseBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (isTeacherReviewMode) return;
+            if (gameState === GAME_STATES.PLAYING) {
+                gameState = GAME_STATES.PAUSED;
+                pauseScreen.classList.remove("hidden");
+            } else if (gameState === GAME_STATES.PAUSED) {
+                gameState = GAME_STATES.PLAYING;
+                pauseScreen.classList.add("hidden");
+            }
+        });
+
+        resumeBtn.addEventListener("click", () => {
+            if (isTeacherReviewMode) return;
+            pauseScreen.classList.add("hidden");
+            gameState = GAME_STATES.PLAYING;
+        });
+
+        restartPauseBtn.addEventListener("click", () => {
+            if (isTeacherReviewMode) return;
+            pauseScreen.classList.add("hidden");
+            initNewGame();
+            gameState = GAME_STATES.PLAYING;
+        });
+
+        retryBtn.addEventListener("click", () => {
+            if (isTeacherReviewMode) return;
+            gameoverScreen.classList.add("hidden");
+            initNewGame();
+            gameState = GAME_STATES.PLAYING;
+        });
+
+        /* =========================================================================
+           10. ІНІЦІАЛІЗАЦІЯ АВТОРИЗАЦІЇ, ПЕРЕВІРКИ ДЗ АБО РЕЖИМУ ВЧИТЕЛЯ
+           ========================================================================= */
+        async function proceedAfterStudentAuthenticated() {
+            hudUserName.textContent = currentStudentName;
+            authOverlay.classList.add("hidden");
+
+            // Перевіряємо, чи дитина вже здавала ДЗ сьогодні
+            const alreadyDone = await checkIfHomeworkAlreadySubmitted(currentStudentName);
+
+            if (alreadyDone) {
+                // Якщо вже здано — більше питань не даємо і в журнал повторно нічого не шлемо, одразу відкриваємо гру
+                openUnlimitedGameAccess();
+            } else {
+                // Якщо ще не здано — спочатку 10 питань домашнього завдання
+                gameState = GAME_STATES.HOMEWORK;
+                homeworkScreen.classList.remove("hidden");
+                renderHomeworkQuestions();
+            }
+        }
+
+        function initializeApp() {
+            initNewGame();
+            requestAnimationFrame(gameLoop);
+
+            // 1. Якщо відкрито вчителем з журналу (?reportUser=...&reportDate=...)
+            if (isTeacherReviewMode) {
+                initTeacherReviewMode();
+                return;
+            }
+
+            // 2. Перевіряємо ім'я учня в URL (?user=) або у sessionStorage
+            const urlUser = urlParams.get("user");
+            const storedUser = sessionStorage.getItem("studentName") || sessionStorage.getItem("user");
+
+            if (urlUser && urlUser.trim() !== "") {
+                currentStudentName = decodeURIComponent(urlUser.trim());
+                sessionStorage.setItem("studentName", currentStudentName);
+                proceedAfterStudentAuthenticated();
+            } else if (storedUser && storedUser.trim() !== "") {
+                currentStudentName = storedUser.trim();
+                proceedAfterStudentAuthenticated();
+            } else {
+                // Якщо імені ніде немає — перекриваємо гру модальним вікном авторизації
+                authOverlay.classList.remove("hidden");
+                studentNameInput.focus();
+            }
+        }
+
+        function confirmStudentAuth() {
+            const entered = studentNameInput.value.trim();
+            if (!entered) {
+                studentNameInput.style.borderColor = "#e74c3c";
+                studentNameInput.focus();
+                return;
+            }
+            currentStudentName = entered;
+            sessionStorage.setItem("studentName", currentStudentName);
+            soundEngine.init();
+            proceedAfterStudentAuthenticated();
+        }
+
+        authStartBtn.addEventListener("click", confirmStudentAuth);
+        studentNameInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                confirmStudentAuth();
+            }
+        });
+
+        // Запуск програми
+        initializeApp();
+    </script>
+</body>
+</html>
