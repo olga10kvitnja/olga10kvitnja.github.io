@@ -377,6 +377,7 @@
     .lobby-chip {
       display: inline-flex;
       align-items: center;
+      gap: 6px;
       padding: 4px 12px;
       border-radius: 12px;
       background: linear-gradient(180deg, #7e4b22 0%, #573114 100%);
@@ -385,6 +386,74 @@
       font-weight: 800;
       font-size: 13px;
       box-shadow: 0 3px 6px rgba(0, 0, 0, 0.32);
+    }
+
+    .lobby-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #6bf060;
+      box-shadow: 0 0 8px rgba(107, 240, 96, 0.9);
+      animation: dotPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.65; }
+    }
+
+    .wood-btn.ready-pulse {
+      animation: startPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes startPulse {
+      0%, 100% { filter: brightness(1); transform: scale(1); }
+      50% { filter: brightness(1.18); transform: scale(1.05); }
+    }
+
+    /* Synchronized 3-2-1 Countdown Medallion */
+    #countdown-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #countdown-overlay.visible {
+      display: flex;
+    }
+
+    .countdown-badge {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 86px;
+      font-weight: 900;
+      color: #fff8df;
+      text-shadow: 0 5px 0 #4a2306, 0 10px 20px rgba(0, 0, 0, 0.45);
+      background: radial-gradient(circle at 35% 30%, #ffd25a 0%, #d9831a 60%, #8c480a 100%);
+      border: 7px solid #4a2306;
+      box-shadow:
+        inset 0 5px 0 rgba(255, 248, 205, 0.6),
+        inset 0 -6px 0 rgba(66, 28, 4, 0.5),
+        0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .countdown-badge.pop {
+      animation: countPop 0.85s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+    }
+
+    @keyframes countPop {
+      0% { transform: scale(0.35) rotate(-10deg); opacity: 0; }
+      28% { transform: scale(1.16) rotate(4deg); opacity: 1; }
+      55% { transform: scale(0.98) rotate(0deg); opacity: 1; }
+      100% { transform: scale(1.05); opacity: 0.92; }
     }
 
     /* Fullscreen lock veil for students when teacher is offline */
@@ -415,14 +484,14 @@
         <div id="lock-badge" class="wood-panel" aria-hidden="true">
           <svg viewBox="0 0 48 48" width="32" height="32" fill="none">
             <path d="M14 22V15C14 9.5 18.5 5 24 5C29.5 5 34 9.5 34 15V22" stroke="#f5c75d" stroke-width="5" stroke-linecap="round"/>
-            <rect x="9" y="21" width="30" height="22" rx="6" fill="#d99a2b" stroke="#3a1f0b" stroke-width="3.5"/>
-            <circle cx="24" cy="30" r="3.5" fill="#3a1f0b"/>
-            <path d="M24 33V38" stroke="#3a1f0b" stroke-width="3.5" stroke-linecap="round"/>
+            <rect x="9" y="21" width="30" height="22" rx="6" fill="#d99726" stroke="#3a1f0b" stroke-width="3.5"/>
+            <circle cx="24" cy="30" r="3.2" fill="#3a1f0b"/>
+            <path d="M24 32V37" stroke="#3a1f0b" stroke-width="3.2" stroke-linecap="round"/>
           </svg>
         </div>
       </div>
 
-      <!-- Teacher Control Bar (4 SVG-icon buttons, visible only to Teacher) -->
+      <!-- Teacher Control Bar (SVG-icon buttons, visible only to Teacher) -->
       <div id="teacher-controls" class="wood-panel">
         <button id="btn-shuffle" class="wood-btn leaf-green" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -433,6 +502,13 @@
             <line x1="4" y1="4" x2="9" y2="9"></line>
           </svg>
           <span>Перетасувати</span>
+        </button>
+
+        <button id="btn-start" class="wood-btn amber-gold" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span>Старт</span>
         </button>
 
         <button id="btn-replay" class="wood-btn amber-gold" type="button">
@@ -474,8 +550,14 @@
 
     <!-- Main Stage -->
     <div id="stage">
-      <div id="arenas-grid"></div>
+      <!-- Top waiting room strip for students joining mid-game -->
       <div id="lobby-strip" class="wood-panel"></div>
+      <div id="arenas-grid"></div>
+    </div>
+
+    <!-- Synchronized 3-2-1 Countdown Overlay -->
+    <div id="countdown-overlay" aria-hidden="true">
+      <div id="countdown-badge" class="countdown-badge"></div>
     </div>
 
     <!-- Input Lock Veil for Students when Teacher is Offline -->
@@ -654,6 +736,65 @@
           });
         } catch (_) {}
       }
+
+      playCountdownTick(num) {
+        try {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const freqs = { 3: 440, 2: 523.25, 1: 659.25 };
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freqs[num] || 440, now);
+          osc.frequency.exponentialRampToValueAtTime((freqs[num] || 440) * 0.92, now + 0.16);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } catch (_) {}
+      }
+
+      playStartWhistle() {
+        try {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [587.33, 880, 1174.66].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const t = now + idx * 0.045;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.17, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.28);
+          });
+        } catch (_) {}
+      }
+
+      playJoinChime() {
+        try {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [523.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const t = now + idx * 0.08;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.1, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.18);
+          });
+        } catch (_) {}
+      }
     }
 
     const sfx = new SoundEngine();
@@ -740,8 +881,11 @@
       lastPullAt: 0,
       lastEventSeen: new Map(), // matchId -> last seq
       pullAnim: new Map(),      // matchId -> { p1: timestamp, p2: timestamp }
+      lastCountdownKey: "",
+      lastStatusSeen: "lobby",
       gameState: {
-        status: "lobby",        // 'lobby' | 'playing'
+        status: "lobby",        // 'lobby' | 'ready' | 'countdown' | 'playing'
+        countdown: 0,
         themeIndex: 0,
         players: {},            // studentId -> { id, name, color }
         matches: [],            // [{ id, p1, p2, pos, winner, lastEvent }]
@@ -766,6 +910,7 @@
     const connections = new Map(); // studentId -> { conn, peerId }
     let hostConn = null;
     let reconnectTimer = null;
+    let countdownTimer = null;
 
     // DOM References
     const bgCanvas = document.getElementById("bg-canvas");
@@ -778,8 +923,11 @@
     const lockVeil = document.getElementById("lock-veil");
     const arenasGrid = document.getElementById("arenas-grid");
     const lobbyStrip = document.getElementById("lobby-strip");
+    const countdownOverlay = document.getElementById("countdown-overlay");
+    const countdownBadge = document.getElementById("countdown-badge");
     const statusDot = document.getElementById("status-dot");
     const btnShuffle = document.getElementById("btn-shuffle");
+    const btnStart = document.getElementById("btn-start");
     const btnReplay = document.getElementById("btn-replay");
     const btnNext = document.getElementById("btn-next");
     const btnExit = document.getElementById("btn-exit");
@@ -837,8 +985,10 @@
               name: String(msg.player.name || "Учень").slice(0, 18),
               color: msg.player.color || BANDANA_COLORS[0]
             };
+            const isNewMidGame = !appState.gameState.players[p.id] && appState.gameState.status !== "lobby";
             connections.set(p.id, { conn, peerId: conn.peer });
             appState.gameState.players[p.id] = p;
+            if (isNewMidGame) sfx.playJoinChime();
             updateTeacherDot();
             broadcastGameState();
             renderUI();
@@ -1021,6 +1171,7 @@
         if (msg.type === "state" && msg.gameState) {
           appState.teacherOnline = true;
           appState.gameState = msg.gameState;
+          handleCountdownFeedback();
           if (Array.isArray(appState.gameState.matches)) {
             appState.gameState.matches.forEach((m) => triggerLocalMatchEffects(m));
           }
@@ -1046,29 +1197,38 @@
     function handleTeacherDisconnected() {
       appState.teacherOnline = false;
       hostConn = null;
-      updateStatusDot("connecting", "Вчитель вийшов • Гра заблокована");
+      updateStatusDot("connecting", "Очікування Вчителя...");
       renderUI();
     }
 
+    function clearCountdownTimer() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+    }
+
     function cleanupPeer() {
+      clearCountdownTimer();
       if (reconnectTimer) {
         clearInterval(reconnectTimer);
         reconnectTimer = null;
       }
-      if (hostConn) {
-        try {
-          if (hostConn.open) hostConn.send({ type: "leave", id: appState.myId });
-          hostConn.close();
-        } catch (_) {}
+      if (appState.isTeacher) {
+        for (const { conn } of connections.values()) {
+          if (conn && conn.open) {
+            try { conn.send({ type: "teacher_offline" }); } catch (_) {}
+            try { conn.close(); } catch (_) {}
+          }
+        }
+        connections.clear();
+      } else if (hostConn) {
+        if (hostConn.open) {
+          try { hostConn.send({ type: "leave", id: appState.myId }); } catch (_) {}
+        }
+        try { hostConn.close(); } catch (_) {}
         hostConn = null;
       }
-      for (const { conn } of connections.values()) {
-        try {
-          if (conn && conn.open) conn.send({ type: "teacher_offline" });
-          conn.close();
-        } catch (_) {}
-      }
-      connections.clear();
       if (peer) {
         try { peer.destroy(); } catch (_) {}
         peer = null;
@@ -1079,42 +1239,59 @@
       cleanupPeer();
     });
 
-    /* =====================================================================
-       6. MATCH EFFECTS & TEACHER ACTIONS
-       ===================================================================== */
     function triggerLocalMatchEffects(match) {
       if (!match || !match.lastEvent) return;
-      const { seq, kind, side, x, y } = match.lastEvent;
-      if (appState.lastEventSeen.get(match.id) === seq) return;
-      appState.lastEventSeen.set(match.id, seq);
+      const ev = match.lastEvent;
+      const prevSeq = appState.lastEventSeen.get(match.id) || 0;
+      if (ev.seq <= prevSeq) return;
+      appState.lastEventSeen.set(match.id, ev.seq);
 
-      let anim = appState.pullAnim.get(match.id);
-      if (!anim) {
-        anim = { p1: 0, p2: 0 };
-        appState.pullAnim.set(match.id, anim);
-      }
-      if (side === 1) anim.p1 = performance.now();
-      else if (side === 2) anim.p2 = performance.now();
+      const now = performance.now();
+      const anim = appState.pullAnim.get(match.id) || { p1: 0, p2: 0 };
+      if (ev.side === 1) anim.p1 = now;
+      else anim.p2 = now;
+      appState.pullAnim.set(match.id, anim);
 
-      const mine = isMyMatch(match);
-
-      if (kind === "pull") {
-        spawnLocalBurst(match.id, x, y, "dust");
-        if (mine) sfx.playRopeCreak();
-      } else if (kind === "win") {
-        spawnLocalBurst(match.id, 0.5, 0.72, "mud");
-        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "melon");
-        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "confetti");
-        if (mine) {
+      const relevant = isMyMatch(match) || appState.isTeacher;
+      if (ev.kind === "pull") {
+        if (relevant) sfx.playRopeCreak();
+        spawnLocalBurst(match.id, ev.x || 0.5, ev.y || 0.72, "dust");
+      } else if (ev.kind === "win") {
+        if (relevant) {
           sfx.playMudSplash();
-          setTimeout(() => sfx.playVictoryFanfare(), 220);
+          sfx.playVictoryFanfare();
         }
+        const loserX = match.winner === 1 ? 0.76 : 0.24;
+        const winnerX = match.winner === 1 ? 0.24 : 0.76;
+        spawnLocalBurst(match.id, loserX, 0.72, "mud");
+        spawnLocalBurst(match.id, 0.5, 0.62, "melon");
+        spawnLocalBurst(match.id, winnerX, 0.45, "confetti");
       }
     }
 
+    function handleCountdownFeedback() {
+      const { status, countdown, roundId } = appState.gameState;
+      if (status === "countdown" && countdown > 0) {
+        const key = `${roundId}_${countdown}`;
+        if (appState.lastCountdownKey !== key) {
+          appState.lastCountdownKey = key;
+          sfx.playCountdownTick(countdown);
+          countdownBadge.textContent = String(countdown);
+          countdownBadge.classList.remove("pop");
+          void countdownBadge.offsetWidth;
+          countdownBadge.classList.add("pop");
+        }
+      } else if (status === "playing" && appState.lastStatusSeen === "countdown") {
+        sfx.playStartWhistle();
+      }
+      appState.lastStatusSeen = status;
+    }
+
     function createMatchesFromPairs(pairs) {
+      clearCountdownTimer();
       appState.gameState.roundId += 1;
-      appState.gameState.status = pairs.length > 0 ? "playing" : "lobby";
+      appState.gameState.status = pairs.length > 0 ? "ready" : "lobby";
+      appState.gameState.countdown = 0;
 
       appState.gameState.matches = pairs.map(([p1, p2], idx) => ({
         id: `m_${appState.gameState.roundId}_${idx}`,
@@ -1127,8 +1304,59 @@
 
       arenaVisuals.clear();
       appState.lastEventSeen.clear();
+      appState.lastCountdownKey = "";
+      appState.lastStatusSeen = appState.gameState.status;
       broadcastGameState();
       renderUI();
+    }
+
+    function startCountdown() {
+      if (!appState.isTeacher) return;
+      if (appState.gameState.status === "countdown") return;
+
+      // If no pairs yet, shuffle first automatically
+      if (!appState.gameState.matches || appState.gameState.matches.length === 0) {
+        shuffleAndStart();
+        if (!appState.gameState.matches || appState.gameState.matches.length === 0) return;
+      }
+
+      clearCountdownTimer();
+
+      // Reset positions so every match starts cleanly on 0
+      appState.gameState.roundId += 1;
+      appState.gameState.matches.forEach((m) => {
+        m.pos = 0;
+        m.winner = null;
+        m.lastEvent = null;
+      });
+      arenaVisuals.clear();
+      appState.lastEventSeen.clear();
+
+      appState.gameState.status = "countdown";
+      appState.gameState.countdown = 3;
+      handleCountdownFeedback();
+      broadcastGameState();
+      renderUI();
+
+      countdownTimer = setInterval(() => {
+        if (!appState.isTeacher || appState.gameState.status !== "countdown") {
+          clearCountdownTimer();
+          return;
+        }
+        if (appState.gameState.countdown > 1) {
+          appState.gameState.countdown -= 1;
+          handleCountdownFeedback();
+          broadcastGameState();
+          renderUI();
+        } else {
+          clearCountdownTimer();
+          appState.gameState.countdown = 0;
+          appState.gameState.status = "playing";
+          handleCountdownFeedback();
+          broadcastGameState();
+          renderUI();
+        }
+      }, 950);
     }
 
     function shuffleAndStart() {
@@ -1198,6 +1426,7 @@
       appState.teacherOnline = false;
       appState.gameState = {
         status: "lobby",
+        countdown: 0,
         themeIndex: 0,
         players: {},
         matches: [],
@@ -1291,10 +1520,22 @@
       lockBadge.classList.toggle("visible", lockedForStudent);
       lockVeil.classList.toggle("visible", lockedForStudent);
 
+      const status = appState.gameState.status;
       const matches = appState.gameState.matches || [];
-      const isPlaying = appState.gameState.status === "playing" && matches.length > 0;
+      const showArenas = status !== "lobby" && matches.length > 0;
 
-      if (!isPlaying) {
+      // Highlight Start button when pairs are ready; disable during countdown
+      btnStart.classList.toggle("ready-pulse", status === "ready");
+      btnStart.disabled = status === "countdown";
+
+      // Show or hide 3-2-1 countdown overlay
+      const showCountdown = status === "countdown" && appState.gameState.countdown > 0;
+      countdownOverlay.classList.toggle("visible", showCountdown);
+      if (showCountdown) {
+        countdownBadge.textContent = String(appState.gameState.countdown);
+      }
+
+      if (!showArenas) {
         arenasGrid.innerHTML = "";
         arenaCanvases.clear();
         lobbyStrip.classList.remove("visible");
@@ -1339,7 +1580,7 @@
         }
       });
 
-      // Show late joiners in bottom waiting strip
+      // Show late joiners in top waiting room strip
       const inMatchIds = new Set();
       matches.forEach((m) => {
         if (m.p1) inMatchIds.add(m.p1.id);
@@ -1348,7 +1589,7 @@
       const waiting = Object.values(appState.gameState.players || {}).filter((p) => !inMatchIds.has(p.id));
       if (waiting.length > 0) {
         lobbyStrip.innerHTML = waiting
-          .map((p) => `<span class="lobby-chip">${escapeHtml(p.name)}</span>`)
+          .map((p) => `<span class="lobby-chip"><span class="lobby-dot"></span>${escapeHtml(p.name)}</span>`)
           .join("");
         lobbyStrip.classList.add("visible");
       } else {
@@ -1906,9 +2147,9 @@
       drawBackgroundScene(bgCtx, w, h, theme, t);
 
       const matches = appState.gameState.matches || [];
-      const isPlaying = appState.gameState.status === "playing" && matches.length > 0;
+      const showArenas = appState.gameState.status !== "lobby" && matches.length > 0;
 
-      if (!isPlaying) {
+      if (!showArenas) {
         renderLobbyRaccoons(bgCtx, w, h, t);
       } else {
         matches.forEach((match) => {
@@ -1946,6 +2187,7 @@
 
     // Teacher Buttons
     btnShuffle.addEventListener("click", shuffleAndStart);
+    btnStart.addEventListener("click", startCountdown);
     btnReplay.addEventListener("click", replaySamePairs);
     btnNext.addEventListener("click", nextTheme);
     btnExit.addEventListener("click", exitTeacher);
