@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Єноти і Кавун</title>
-  <!-- Standalone real-time MQTT over WebSockets (works directly on GitHub Pages, zero API keys) -->
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
+  <!-- PeerJS WebRTC over Port 443 (works directly on GitHub Pages, zero config) -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     /* =====================================================================
        BASE & FULLSCREEN WIDESCREEN LAYOUT (100vw x 100vh, NO SCROLL)
@@ -171,7 +171,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(20, 42, 18, 0.22), rgba(10, 22, 10, 0.58));
+      background: radial-gradient(circle at center, rgba(20, 42, 18, 0.2), rgba(10, 22, 10, 0.56));
       backdrop-filter: blur(2px);
       transition: opacity 0.2s ease;
     }
@@ -268,13 +268,13 @@
       bottom: 10px;
       right: 12px;
       z-index: 50;
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: #f5b027;
       border: 2px solid #2b1708;
       box-shadow: 0 0 8px rgba(245, 176, 39, 0.85);
-      pointer-events: none;
+      cursor: help;
       transition: background 0.25s ease, box-shadow 0.25s ease;
     }
 
@@ -444,11 +444,7 @@
         </button>
 
         <button id="btn-next" class="wood-btn leaf-green" type="button">
-          <span>Далі</span>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-            <polyline points="12 5 19 12 12 19"></polyline>
-          </svg>
+          <span>Далі →</span>
         </button>
 
         <button id="btn-exit" class="wood-btn berry-red" type="button">
@@ -523,8 +519,8 @@
       </form>
     </div>
 
-    <!-- Subtle connection status orb -->
-    <div id="status-dot"></div>
+    <!-- Subtle connection status orb with descriptive tooltip -->
+    <div id="status-dot" title="Очікування входу"></div>
   </div>
 
   <script>
@@ -576,31 +572,31 @@
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(145 + Math.random() * 45, now);
+          osc.frequency.setValueAtTime(150 + Math.random() * 45, now);
           osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
-          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.setValueAtTime(0.13, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
           osc.connect(gain).connect(ctx.destination);
           osc.start(now);
           osc.stop(now + 0.1);
         } catch (_) {}
       }
-      playSparkle() {
+      playBoing() {
         try {
           const ctx = this.ensure();
           if (!ctx) return;
           const now = ctx.currentTime;
-          [660, 880, 1175].forEach((f, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(f, now + i * 0.045);
-            gain.gain.setValueAtTime(0.15, now + i * 0.045);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.2);
-            osc.connect(gain).connect(ctx.destination);
-            osc.start(now + i * 0.045);
-            osc.stop(now + i * 0.045 + 0.22);
-          });
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(580, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.22);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
         } catch (_) {}
       }
       playChiliSizzle() {
@@ -712,7 +708,7 @@
         mudHighlight: "#825831"
       },
       {
-        name: "autumn-maple",
+        name: "golden-autumn-maple",
         skyTop: "#f59d56",
         skyBottom: "#ffe5a8",
         hillBack: "#c46e2b",
@@ -725,7 +721,7 @@
         mudHighlight: "#7a4d28"
       },
       {
-        name: "riverside-meadow",
+        name: "riverside-wildflower",
         skyTop: "#4faee8",
         skyBottom: "#c5f0f7",
         hillBack: "#489968",
@@ -739,12 +735,12 @@
         mudHighlight: "#7d5736"
       },
       {
-        name: "blooming-orchard",
-        skyTop: "#7ac5f5",
-        skyBottom: "#ffe3ef",
-        hillBack: "#67b058",
-        groundTop: "#68bd4d",
-        groundBottom: "#428a2e",
+        name: "sunset-orchard",
+        skyTop: "#d96b78",
+        skyBottom: "#ffd39c",
+        hillBack: "#788a42",
+        groundTop: "#6ca646",
+        groundBottom: "#3e6e28",
         treeTrunk: "#6b442a",
         treeFoliage: ["#f7a8c4", "#ffc2d8", "#e884a9"],
         particleType: "petal",
@@ -754,43 +750,49 @@
     ];
 
     /* =====================================================================
-       3. MQTT CONFIGURATION & APPLICATION STATE
+       3. PEERJS WEBRTC CONFIGURATION & STAR TOPOLOGY STATE
        ===================================================================== */
-    const BROKERS = [
-      "wss://broker.emqx.io:8084/mqtt",
-      "wss://broker.hivemq.com:8884/mqtt"
-    ];
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const roomSlug = (urlParams.get("room") || "main").replace(/[^a-zA-Z0-9_-]/g, "") || "main";
-    const TOPIC_PREFIX = `olga_raccoon_duel_v2/${roomSlug}`;
-    const TOPIC_PRESENCE = `${TOPIC_PREFIX}/presence`;
-    const TOPIC_STATE = `${TOPIC_PREFIX}/state`;
-    const TOPIC_ACT = `${TOPIC_PREFIX}/act`;
-
-    const myId = "rac_" + Math.random().toString(36).slice(2, 10);
-
-    const state = {
-      joined: false,
-      myId,
-      myName: "",
-      isTeacher: false,
-      connected: false,
-      brokerIndex: 0,
-      students: new Map(),      // id -> { id, name, lastSeen }
-      teacherOnline: false,
-      teacherId: null,
-      teacherLastSeen: 0,
-      themeIndex: 0,
-      roundId: 0,
-      matches: [],              // array of match objects
-      lastPullAt: 0,
-      pullAnim: new Map(),      // matchId -> { p1: ts, p2: ts }
-      boostAnim: new Map()      // matchId -> { p1: untilTs, p2: untilTs }
+    const HOST_ID = "enoty-kavun-host-v5";
+    const PEER_CONFIG = {
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+          { urls: "stun:stun.cloudflare.com:3478" }
+        ]
+      }
     };
 
-    let mqttClient = null;
-    let fallbackTimer = null;
+    const BANDANA_PALETTE = ["#d93829", "#2a75cf", "#e08e1b", "#8e44ad", "#16a085", "#d35400"];
+
+    const appState = {
+      joined: false,
+      myId: "",
+      myName: "",
+      isTeacher: false,
+      teacherOnline: false,
+      lastPullAt: 0,
+      // Authoritative state (owned by Teacher, mirrored by Students)
+      gameState: {
+        status: "lobby",   // 'lobby' | 'playing'
+        themeIndex: 0,
+        players: {},       // studentId -> { id, name, color }
+        matches: [],       // [{ id, p1, p2, pos, winner, stun1, stun2, boost1, boost2, bonuses, lastEvent }]
+        roundId: 0
+      },
+      // Client-side animation trackers
+      pullAnim: new Map(), // matchId -> { p1: ts, p2: ts }
+      lastEventSeen: new Map()
+    };
+
+    // PeerJS handles
+    let peer = null;
+    let hostRetryTimer = null;
+    let clientReconnectTimer = null;
+    let hostConn = null;                  // Student -> Teacher connection
+    const connections = new Map();        // Teacher: peerId -> { conn, studentId }
 
     const arenaVisuals = new Map();
     const bgParticles = Array.from({ length: 28 }, (_, i) => ({
@@ -823,343 +825,223 @@
     const iconSoundOn = document.getElementById("icon-sound-on");
     const iconSoundOff = document.getElementById("icon-sound-off");
 
-    function setConnectionStatus(status) {
+    function updateStatusDot(status, tooltipText) {
       statusDot.classList.remove("online", "error");
       if (status === "online") statusDot.classList.add("online");
       else if (status === "error") statusDot.classList.add("error");
+      statusDot.title = tooltipText;
+    }
+
+    function updateTeacherDot() {
+      const count = Object.keys(appState.gameState.players).length;
+      if (peer && !peer.destroyed && peer.open) {
+        updateStatusDot("online", `Вчитель онлайн • Підключено учнів: ${count}`);
+      } else {
+        updateStatusDot("waiting", "Підключення хоста Вчителя...");
+      }
+    }
+
+    function destroyPeerSafely() {
+      clearTimeout(hostRetryTimer);
+      clearInterval(clientReconnectTimer);
+      hostRetryTimer = null;
+      clientReconnectTimer = null;
+
+      if (hostConn) {
+        try { hostConn.close(); } catch (_) {}
+        hostConn = null;
+      }
+      for (const entry of connections.values()) {
+        try { entry.conn.close(); } catch (_) {}
+      }
+      connections.clear();
+
+      if (peer) {
+        try {
+          peer.removeAllListeners();
+          peer.destroy();
+        } catch (_) {}
+        peer = null;
+      }
     }
 
     /* =====================================================================
-       4. REAL-TIME MQTT ENGINE (PRIMARY + 5s AUTOMATIC FALLBACK + TEACHER LWT)
+       4. TEACHER (AUTHORITATIVE HOST) PEERJS LOGIC
        ===================================================================== */
-    function connectMQTT(useTeacherWill = false) {
-      clearTimeout(fallbackTimer);
-      if (mqttClient) {
-        try {
-          mqttClient.removeAllListeners();
-          mqttClient.end(true);
-        } catch (_) {}
-        mqttClient = null;
-      }
+    function startTeacherHost() {
+      destroyPeerSafely();
+      updateStatusDot("waiting", "Запуск хоста Вчителя...");
 
-      if (typeof mqtt === "undefined") {
-        setConnectionStatus("error");
+      if (typeof Peer === "undefined") {
+        updateStatusDot("error", "PeerJS не завантажився");
         return;
       }
 
-      state.connected = false;
-      setConnectionStatus("connecting");
+      peer = new Peer(HOST_ID, PEER_CONFIG);
 
-      const brokerUrl = BROKERS[state.brokerIndex % BROKERS.length];
-      const options = {
-        clean: true,
-        clientId: "rac_" + Math.random().toString(36).slice(2, 10),
-        keepalive: 20,
-        reconnectPeriod: 2000,
-        connectTimeout: 5000
-      };
+      peer.on("open", () => {
+        appState.teacherOnline = true;
+        updateTeacherDot();
+        renderUI();
+      });
 
-      // Configure Last Will and Testament (LWT) when connecting as Teacher
-      if (useTeacherWill) {
-        options.will = {
-          topic: TOPIC_STATE,
-          payload: JSON.stringify({
-            teacherOnline: false,
-            teacherId: null,
-            themeIndex: state.themeIndex,
-            roundId: 0,
-            matches: []
-          }),
-          qos: 0,
-          retain: true
+      peer.on("connection", (conn) => {
+        connections.set(conn.peer, { conn, studentId: null });
+
+        conn.on("open", () => {
+          // Immediately send current gameState upon open
+          try {
+            conn.send({ type: "state", gameState: appState.gameState });
+          } catch (_) {}
+        });
+
+        conn.on("data", (msg) => {
+          if (!msg || typeof msg !== "object") return;
+
+          if (msg.type === "join" && msg.id && msg.name) {
+            const entry = connections.get(conn.peer);
+            if (entry) entry.studentId = msg.id;
+
+            const existing = appState.gameState.players[msg.id];
+            const color = existing
+              ? existing.color
+              : BANDANA_PALETTE[Object.keys(appState.gameState.players).length % BANDANA_PALETTE.length];
+
+            appState.gameState.players[msg.id] = {
+              id: msg.id,
+              name: String(msg.name).slice(0, 18),
+              color
+            };
+            updateTeacherDot();
+            broadcastGameState();
+            renderUI();
+          } else if (msg.type === "pull") {
+            if (appState.gameState.status !== "playing") return;
+            processAuthoritativeAction(msg.matchId, msg.side, msg.bonusId || null);
+          } else if (msg.type === "leave" && msg.id) {
+            delete appState.gameState.players[msg.id];
+            updateTeacherDot();
+            broadcastGameState();
+            renderUI();
+          }
+        });
+
+        const handleDisconnect = () => {
+          const entry = connections.get(conn.peer);
+          if (entry && entry.studentId) {
+            delete appState.gameState.players[entry.studentId];
+          }
+          connections.delete(conn.peer);
+          updateTeacherDot();
+          broadcastGameState();
+          renderUI();
         };
-      }
 
-      try {
-        mqttClient = mqtt.connect(brokerUrl, options);
-      } catch (_) {
-        setConnectionStatus("error");
-        return;
-      }
+        conn.on("close", handleDisconnect);
+        conn.on("error", handleDisconnect);
+      });
 
-      // If primary broker fails to connect within 5 seconds, switch to fallback broker
-      fallbackTimer = setTimeout(() => {
-        if (!state.connected) {
-          state.brokerIndex = (state.brokerIndex + 1) % BROKERS.length;
-          connectMQTT(state.joined && state.isTeacher);
-        }
-      }, 5000);
-
-      mqttClient.on("connect", () => {
-        clearTimeout(fallbackTimer);
-        state.connected = true;
-        setConnectionStatus("online");
-
-        mqttClient.subscribe([TOPIC_PRESENCE, TOPIC_STATE, TOPIC_ACT], (err) => {
-          if (err) return;
-          if (state.joined) {
-            if (state.isTeacher) {
-              publishTeacherState();
-            } else {
-              publishStudentPresence();
+      peer.on("error", (err) => {
+        if (err && err.type === "unavailable-id") {
+          updateStatusDot("waiting", "ID хоста зайнятий, повторна спроба...");
+          clearTimeout(hostRetryTimer);
+          hostRetryTimer = setTimeout(() => {
+            if (appState.joined && appState.isTeacher) {
+              startTeacherHost();
             }
-          }
-        });
+          }, 2500);
+        } else {
+          updateStatusDot("error", "Помилка з'єднання хоста");
+        }
       });
 
-      mqttClient.on("reconnect", () => {
-        state.connected = false;
-        setConnectionStatus("connecting");
-      });
-
-      mqttClient.on("error", () => {
-        state.connected = false;
-        setConnectionStatus("error");
-      });
-
-      mqttClient.on("close", () => {
-        state.connected = false;
-        setConnectionStatus("connecting");
-      });
-
-      mqttClient.on("message", (topic, payloadBuffer) => {
-        try {
-          const msg = JSON.parse(payloadBuffer.toString());
-          if (topic === TOPIC_PRESENCE) handlePresenceMessage(msg);
-          else if (topic === TOPIC_STATE) handleStateMessage(msg);
-          else if (topic === TOPIC_ACT) handleActMessage(msg);
-        } catch (_) {}
+      peer.on("disconnected", () => {
+        if (peer && !peer.destroyed) {
+          try { peer.reconnect(); } catch (_) {}
+        }
       });
     }
 
-    function publishJSON(topic, obj, opts = {}) {
-      if (!mqttClient || !state.connected) return;
-      try {
-        mqttClient.publish(topic, JSON.stringify(obj), opts);
-      } catch (_) {}
-    }
-
-    function publishStudentPresence(left = false) {
-      if (!state.joined || state.isTeacher) return;
-      if (left) {
-        publishJSON(TOPIC_PRESENCE, { id: state.myId, left: true });
-      } else {
-        publishJSON(TOPIC_PRESENCE, {
-          id: state.myId,
-          name: state.myName,
-          role: "student",
-          ts: Date.now()
-        });
+    function broadcastGameState() {
+      const payload = { type: "state", gameState: appState.gameState };
+      for (const { conn } of connections.values()) {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (_) {}
+        }
       }
     }
 
-    function publishTeacherState(forceOffline = false) {
-      const payload = forceOffline
-        ? {
-            teacherOnline: false,
-            teacherId: null,
-            themeIndex: state.themeIndex,
-            roundId: 0,
-            matches: []
-          }
-        : {
-            teacherOnline: true,
-            teacherId: state.myId,
-            themeIndex: state.themeIndex,
-            roundId: state.roundId,
-            matches: state.matches
-          };
-      publishJSON(TOPIC_STATE, payload, { retain: true });
-    }
-
-    function handlePresenceMessage(msg) {
-      if (!msg || !msg.id) return;
-      if (msg.left) {
-        state.students.delete(msg.id);
-      } else if (msg.role === "student" && msg.name) {
-        state.students.set(msg.id, {
-          id: msg.id,
-          name: String(msg.name),
-          lastSeen: Date.now()
-        });
-      }
-      renderUI();
-    }
-
-    function handleStateMessage(msg) {
-      if (!msg || typeof msg !== "object") return;
-      // Teacher is authoritative for state; ignore own retained echo
-      if (state.joined && state.isTeacher && msg.teacherId === state.myId) return;
-
-      const prevMatchesById = new Map(state.matches.map((m) => [m.id, m]));
-      state.teacherOnline = Boolean(msg.teacherOnline);
-      state.teacherId = msg.teacherId || null;
-      if (state.teacherOnline) {
-        state.teacherLastSeen = Date.now();
-      } else {
-        state.teacherLastSeen = 0;
-      }
-
-      if (typeof msg.themeIndex === "number") {
-        state.themeIndex = msg.themeIndex % THEMES.length;
-      }
-      if (typeof msg.roundId === "number") {
-        state.roundId = msg.roundId;
-      }
-      if (Array.isArray(msg.matches)) {
-        state.matches = msg.matches;
-        // Trigger victory sounds if a match transitioned to winner
-        state.matches.forEach((m) => {
-          const prev = prevMatchesById.get(m.id);
-          if (prev && !prev.winner && m.winner && isMyMatch(m)) {
-            sfx.playMudSplash();
-            setTimeout(() => sfx.playVictoryFanfare(), 220);
-          }
-        });
-      }
-
-      renderUI();
-    }
-
-    function handleActMessage(act) {
-      if (!act || act.roundId !== state.roundId) return;
-      const match = state.matches.find((m) => m.id === act.matchId);
+    function processAuthoritativeAction(matchId, side, bonusId) {
+      const match = appState.gameState.matches.find((m) => m.id === matchId);
       if (!match || match.winner) return;
 
       const now = Date.now();
-      const side = act.side === 1 ? 1 : 2;
-      const dir = side === 1 ? -1 : 1;
+      const s = side === 1 ? 1 : 2;
+      const dir = s === 1 ? -1 : 1;
+      const stunUntil = s === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
+      if (now < stunUntil) return;
 
-      // Prevent duplicate local application if we already applied our own action optimistically
-      if (act.actorId === state.myId) return;
+      let eventKind = "pull";
+      let eventX = s === 1 ? 0.24 : 0.76;
+      let eventY = 0.72;
 
-      if (act.type === "pull") {
-        const stunUntil = side === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
-        if (now < stunUntil) return;
-        const power = typeof act.power === "number" ? act.power : 5;
-        applyPullDelta(match, side, dir * power, false);
-      } else if (act.type === "bonus") {
-        const bIdx = (match.bonuses || []).findIndex((b) => b.id === act.bonusId);
+      if (bonusId) {
+        const bIdx = (match.bonuses || []).findIndex((b) => b.id === bonusId);
         if (bIdx === -1) return;
         const bonus = match.bonuses[bIdx];
         match.bonuses.splice(bIdx, 1);
-        applyBonusEffect(match, side, bonus, false);
+        eventKind = bonus.type;
+        eventX = bonus.x;
+        eventY = bonus.y;
+
+        if (bonus.type === "acorn") {
+          match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + dir * 16));
+        } else if (bonus.type === "chili") {
+          if (s === 1) match.boost1 = now + 3000;
+          else match.boost2 = now + 3000;
+          match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + dir * 18));
+        } else if (bonus.type === "banana") {
+          if (s === 1) match.stun2 = now + 1800;
+          else match.stun1 = now + 1800;
+        }
+      } else {
+        const boostUntil = s === 1 ? (match.boost1 || 0) : (match.boost2 || 0);
+        const power = now < boostUntil ? 10 : 5;
+        match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + dir * power));
       }
 
-      // If Teacher received a student action, sync authoritative state
-      if (state.joined && state.isTeacher) {
-        publishTeacherState();
-      }
-    }
-
-    function applyPullDelta(match, side, delta, isLocal) {
-      const now = Date.now();
-      match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + delta));
-
-      const anim = state.pullAnim.get(match.id) || { p1: 0, p2: 0 };
-      if (side === 1) anim.p1 = now;
-      else anim.p2 = now;
-      state.pullAnim.set(match.id, anim);
-
-      spawnLocalBurst(match.id, side === 1 ? 0.24 : 0.76, 0.72, "dust");
-
-      if (isLocal || isMyMatch(match)) {
-        sfx.playRopeCreak();
-      }
-
-      if (match.pos <= -100 && !match.winner) {
+      // Check win condition
+      if (match.pos <= -100) {
+        match.pos = -100;
         match.winner = 1;
-        if (isMyMatch(match)) {
-          sfx.playMudSplash();
-          setTimeout(() => sfx.playVictoryFanfare(), 220);
-        }
-      } else if (match.pos >= 100 && !match.winner) {
+        eventKind = "win";
+      } else if (match.pos >= 100) {
+        match.pos = 100;
         match.winner = 2;
-        if (isMyMatch(match)) {
-          sfx.playMudSplash();
-          setTimeout(() => sfx.playVictoryFanfare(), 220);
-        }
+        eventKind = "win";
       }
+
+      match.lastEvent = {
+        seq: ((match.lastEvent && match.lastEvent.seq) || 0) + 1,
+        kind: eventKind,
+        side: s,
+        x: eventX,
+        y: eventY
+      };
+
+      triggerLocalMatchEffects(match);
+      broadcastGameState();
+      renderUI();
     }
 
-    function applyBonusEffect(match, side, bonus, isLocal) {
-      const now = Date.now();
-      const dir = side === 1 ? -1 : 1;
-      const playAudio = isLocal || isMyMatch(match);
-
-      spawnLocalBurst(match.id, bonus.x, bonus.y, bonus.type);
-
-      if (bonus.type === "acorn") {
-        applyPullDelta(match, side, dir * 14, false);
-        if (playAudio) sfx.playSparkle();
-      } else if (bonus.type === "berry") {
-        applyPullDelta(match, side, dir * 10, false);
-        if (playAudio) sfx.playSparkle();
-      } else if (bonus.type === "chili") {
-        const boost = state.boostAnim.get(match.id) || { p1: 0, p2: 0 };
-        if (side === 1) boost.p1 = now + 2000;
-        else boost.p2 = now + 2000;
-        state.boostAnim.set(match.id, boost);
-        applyPullDelta(match, side, dir * 22, false);
-        if (playAudio) sfx.playChiliSizzle();
-      } else if (bonus.type === "banana") {
-        if (side === 1) match.stun2 = now + 1500;
-        else match.stun1 = now + 1500;
-        if (playAudio) sfx.playBananaSlip();
-      }
-    }
-
-    /* =====================================================================
-       5. HEARTBEATS, EXPIRATION & SAFETY TIMERS
-       ===================================================================== */
-    // Student presence heartbeat every 2 seconds
-    setInterval(() => {
-      if (state.joined && !state.isTeacher) {
-        state.students.set(state.myId, {
-          id: state.myId,
-          name: state.myName,
-          lastSeen: Date.now()
-        });
-        publishStudentPresence(false);
-      }
-    }, 2000);
-
-    // Teacher state heartbeat every 1.5 seconds
-    setInterval(() => {
-      if (state.joined && state.isTeacher) {
-        state.teacherOnline = true;
-        state.teacherLastSeen = Date.now();
-        publishTeacherState(false);
-      }
-    }, 1500);
-
-    // Expire offline students (7s) & safety-lock if teacher silent (8s)
-    setInterval(() => {
-      const now = Date.now();
-      let changed = false;
-      for (const [id, student] of state.students.entries()) {
-        if (id === state.myId && state.joined && !state.isTeacher) continue;
-        if (now - student.lastSeen > 7000) {
-          state.students.delete(id);
-          changed = true;
-        }
-      }
-      if (!state.isTeacher && state.teacherOnline && state.teacherLastSeen > 0 && now - state.teacherLastSeen > 8000) {
-        state.teacherOnline = false;
-        changed = true;
-      }
-      if (changed) renderUI();
-      else updateLockState();
-    }, 1000);
-
-    // Teacher authoritative bonus spawner (every 2.5 - 4 seconds, max 2 per active match)
+    // Teacher authoritative bonus spawner during active duels (acorn, chili, banana)
     function scheduleNextBonusSpawn() {
-      const delay = 2500 + Math.random() * 1500;
+      const delay = 2600 + Math.random() * 1800;
       setTimeout(() => {
-        if (state.joined && state.isTeacher && state.matches.length > 0) {
+        if (appState.joined && appState.isTeacher && appState.gameState.status === "playing") {
           let spawned = false;
-          const types = ["acorn", "berry", "chili", "banana"];
-          state.matches.forEach((m) => {
+          const types = ["acorn", "chili", "banana"];
+          appState.gameState.matches.forEach((m) => {
             if (m.winner) return;
             if (!Array.isArray(m.bonuses)) m.bonuses = [];
             if (m.bonuses.length >= 2) return;
@@ -1167,25 +1049,161 @@
               id: "b_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
               type: types[Math.floor(Math.random() * types.length)],
               x: 0.28 + Math.random() * 0.44,
-              y: 0.28 + Math.random() * 0.26
+              y: 0.28 + Math.random() * 0.25
             });
             spawned = true;
           });
-          if (spawned) publishTeacherState(false);
+          if (spawned) broadcastGameState();
         }
         scheduleNextBonusSpawn();
       }, delay);
     }
     scheduleNextBonusSpawn();
 
-    // Clean exit on tab close / reload
-    function handlePageUnload() {
-      if (!state.joined) return;
-      if (state.isTeacher) {
-        publishTeacherState(true);
-      } else {
-        publishStudentPresence(true);
+    /* =====================================================================
+       5. STUDENT (CLIENT) PEERJS LOGIC
+       ===================================================================== */
+    function startStudentClient() {
+      destroyPeerSafely();
+      appState.teacherOnline = false;
+      updateStatusDot("waiting", "Пошук Вчителя...");
+
+      if (typeof Peer === "undefined") {
+        updateStatusDot("error", "PeerJS не завантажився");
+        return;
       }
+
+      peer = new Peer(undefined, PEER_CONFIG);
+
+      peer.on("open", () => {
+        attemptConnectToHost();
+        clearInterval(clientReconnectTimer);
+        clientReconnectTimer = setInterval(() => {
+          if (appState.joined && !appState.isTeacher && (!hostConn || !hostConn.open)) {
+            attemptConnectToHost();
+          }
+        }, 2000);
+      });
+
+      peer.on("error", () => {
+        if (!hostConn || !hostConn.open) {
+          appState.teacherOnline = false;
+          updateStatusDot("waiting", "Очікування Вчителя...");
+          renderUI();
+        }
+      });
+
+      peer.on("disconnected", () => {
+        if (peer && !peer.destroyed) {
+          try { peer.reconnect(); } catch (_) {}
+        }
+      });
+    }
+
+    function attemptConnectToHost() {
+      if (!peer || peer.destroyed || !peer.open) return;
+      if (hostConn && hostConn.open) return;
+
+      if (hostConn) {
+        try { hostConn.close(); } catch (_) {}
+        hostConn = null;
+      }
+
+      try {
+        const conn = peer.connect(HOST_ID, { reliable: true });
+        hostConn = conn;
+
+        conn.on("open", () => {
+          if (hostConn !== conn) return;
+          appState.teacherOnline = true;
+          updateStatusDot("online", "Підключено до Вчителя");
+          try {
+            conn.send({ type: "join", id: appState.myId, name: appState.myName });
+          } catch (_) {}
+          renderUI();
+        });
+
+        conn.on("data", (msg) => {
+          if (!msg || typeof msg !== "object") return;
+          if (msg.type === "state" && msg.gameState) {
+            appState.teacherOnline = true;
+            appState.gameState = msg.gameState;
+            // Trigger SFX & particles for any new match events
+            (appState.gameState.matches || []).forEach((m) => triggerLocalMatchEffects(m));
+            renderUI();
+          } else if (msg.type === "teacher_left") {
+            appState.teacherOnline = false;
+            appState.gameState.status = "lobby";
+            appState.gameState.matches = [];
+            updateStatusDot("waiting", "Вчитель вийшов • Очікування...");
+            renderUI();
+          }
+        });
+
+        const onLost = () => {
+          if (hostConn === conn) {
+            hostConn = null;
+          }
+          appState.teacherOnline = false;
+          updateStatusDot("waiting", "Вчитель офлайн • Очікування...");
+          renderUI();
+        };
+
+        conn.on("close", onLost);
+        conn.on("error", onLost);
+      } catch (_) {}
+    }
+
+    function triggerLocalMatchEffects(match) {
+      if (!match || !match.lastEvent) return;
+      const prevSeq = appState.lastEventSeen.get(match.id) || 0;
+      if (match.lastEvent.seq <= prevSeq) return;
+      appState.lastEventSeen.set(match.id, match.lastEvent.seq);
+
+      const { kind, side, x, y } = match.lastEvent;
+      const now = Date.now();
+      const anim = appState.pullAnim.get(match.id) || { p1: 0, p2: 0 };
+      if (side === 1) anim.p1 = now;
+      else anim.p2 = now;
+      appState.pullAnim.set(match.id, anim);
+
+      const mine = isMyMatch(match);
+
+      if (kind === "pull") {
+        spawnLocalBurst(match.id, x, y, "dust");
+        if (mine) sfx.playRopeCreak();
+      } else if (kind === "acorn") {
+        spawnLocalBurst(match.id, x, y, "acorn");
+        if (mine) sfx.playBoing();
+      } else if (kind === "chili") {
+        spawnLocalBurst(match.id, x, y, "chili");
+        if (mine) sfx.playChiliSizzle();
+      } else if (kind === "banana") {
+        spawnLocalBurst(match.id, x, y, "banana");
+        if (mine) sfx.playBananaSlip();
+      } else if (kind === "win") {
+        spawnLocalBurst(match.id, 0.5, 0.72, "mud");
+        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "melon");
+        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "confetti");
+        if (mine) {
+          sfx.playMudSplash();
+          setTimeout(() => sfx.playVictoryFanfare(), 220);
+        }
+      }
+    }
+
+    // Always clean up PeerJS on tab close / reload so Teacher releases HOST_ID immediately
+    function handlePageUnload() {
+      if (appState.joined && appState.isTeacher) {
+        for (const { conn } of connections.values()) {
+          if (conn && conn.open) {
+            try { conn.send({ type: "teacher_left" }); } catch (_) {}
+          }
+        }
+      } else if (appState.joined && !appState.isTeacher && hostConn && hostConn.open) {
+        try { hostConn.send({ type: "leave", id: appState.myId }); } catch (_) {}
+      }
+      destroyPeerSafely();
     }
     window.addEventListener("beforeunload", handlePageUnload);
     window.addEventListener("pagehide", handlePageUnload);
@@ -1193,21 +1211,16 @@
     /* =====================================================================
        6. LOGIN & TEACHER CONTROLS
        ===================================================================== */
-    function isTeacherCurrentlyOnline() {
-      if (state.joined && state.isTeacher) return true;
-      return state.teacherOnline && (Date.now() - state.teacherLastSeen <= 8000);
-    }
-
     function isMyMatch(match) {
       if (!match) return false;
-      return (match.p1 && match.p1.id === state.myId) || (match.p2 && match.p2.id === state.myId);
+      return (match.p1 && match.p1.id === appState.myId) || (match.p2 && match.p2.id === appState.myId);
     }
 
     function updateLockState() {
-      const locked = state.joined && !state.isTeacher && !isTeacherCurrentlyOnline();
+      const locked = appState.joined && !appState.isTeacher && !appState.teacherOnline;
       lockBadge.classList.toggle("visible", locked);
       lockVeil.classList.toggle("visible", locked);
-      teacherControls.classList.toggle("visible", state.joined && state.isTeacher);
+      teacherControls.classList.toggle("visible", appState.joined && appState.isTeacher);
     }
 
     entryForm.addEventListener("submit", (e) => {
@@ -1215,57 +1228,74 @@
       const rawName = nameInput.value.trim();
       if (!rawName) return;
 
-      // Instant login: hide modal, unlock Web Audio, update MQTT
+      // Instant login: unlock audio, close overlay with zero blocking
       sfx.ensure();
       sfx.playWoodClick();
 
-      state.myName = rawName;
-      state.isTeacher = rawName.toLowerCase() === "вчитель";
-      state.joined = true;
+      appState.myName = rawName;
+      appState.isTeacher = rawName.toLowerCase() === "вчитель";
+      appState.myId = appState.isTeacher
+        ? "teacher"
+        : "s_" + Math.random().toString(36).slice(2, 10);
+      appState.joined = true;
       entryOverlay.classList.add("hidden");
 
-      if (state.isTeacher) {
-        state.teacherOnline = true;
-        state.teacherId = state.myId;
-        state.teacherLastSeen = Date.now();
-        // Reconnect with MQTT Last Will and Testament (LWT) for Teacher
-        connectMQTT(true);
+      if (appState.isTeacher) {
+        appState.gameState = {
+          status: "lobby",
+          themeIndex: 0,
+          players: {},
+          matches: [],
+          roundId: 0
+        };
+        startTeacherHost();
       } else {
-        state.students.set(state.myId, {
-          id: state.myId,
-          name: state.myName,
-          lastSeen: Date.now()
-        });
-        publishStudentPresence(false);
+        startStudentClient();
       }
 
       renderUI();
     });
 
     function createMatchesFromPairs(pairs) {
-      state.roundId += 1;
-      state.matches = pairs.map(([p1, p2], idx) => ({
-        id: `m_${state.roundId}_${idx}`,
+      appState.gameState.roundId += 1;
+      appState.gameState.status = pairs.length > 0 ? "playing" : "lobby";
+      const bonusTypes = ["acorn", "chili", "banana"];
+
+      appState.gameState.matches = pairs.map(([p1, p2], idx) => ({
+        id: `m_${appState.gameState.roundId}_${idx}`,
         p1,
         p2,
         pos: 0,
         winner: null,
         stun1: 0,
         stun2: 0,
-        bonuses: []
+        boost1: 0,
+        boost2: 0,
+        bonuses: [
+          {
+            id: `b_init_${appState.gameState.roundId}_${idx}`,
+            type: bonusTypes[Math.floor(Math.random() * bonusTypes.length)],
+            x: 0.36 + Math.random() * 0.28,
+            y: 0.30 + Math.random() * 0.18
+          }
+        ],
+        lastEvent: null
       }));
+
       arenaVisuals.clear();
-      publishTeacherState(false);
+      appState.lastEventSeen.clear();
+      broadcastGameState();
       renderUI();
     }
 
     // 1. Shuffle & Pair (odd student or solo student plays against "Вчитель")
     btnShuffle.addEventListener("click", () => {
-      if (!state.isTeacher) return;
+      if (!appState.isTeacher) return;
       sfx.playWoodClick();
-      const list = Array.from(state.students.values()).map((s) => ({
-        id: s.id,
-        name: s.name,
+
+      const list = Object.values(appState.gameState.players).map((p) => ({
+        id: p.id,
+        name: p.name,
         isTeacher: false
       }));
 
@@ -1279,7 +1309,7 @@
         if (i + 1 < list.length) {
           pairs.push([list[i], list[i + 1]]);
         } else {
-          pairs.push([list[i], { id: state.myId, name: "Вчитель", isTeacher: true }]);
+          pairs.push([list[i], { id: "teacher", name: "Вчитель", isTeacher: true }]);
         }
       }
       createMatchesFromPairs(pairs);
@@ -1287,46 +1317,57 @@
 
     // 2. Rematch (same pairs, reset rope to 0)
     btnReplay.addEventListener("click", () => {
-      if (!state.isTeacher) return;
+      if (!appState.isTeacher) return;
       sfx.playWoodClick();
-      if (state.matches.length === 0) {
+      if (appState.gameState.matches.length === 0) {
         btnShuffle.click();
         return;
       }
-      const pairs = state.matches.map((m) => [m.p1, m.p2]);
+      const pairs = appState.gameState.matches.map((m) => [m.p1, m.p2]);
       createMatchesFromPairs(pairs);
     });
 
-    // 3. Next (cycle background theme & reset round)
+    // 3. Next (cycle theme & reset round or refresh lobby)
     btnNext.addEventListener("click", () => {
-      if (!state.isTeacher) return;
+      if (!appState.isTeacher) return;
       sfx.playWoodClick();
-      state.themeIndex = (state.themeIndex + 1) % THEMES.length;
-      if (state.matches.length > 0) {
-        const pairs = state.matches.map((m) => [m.p1, m.p2]);
+      appState.gameState.themeIndex = (appState.gameState.themeIndex + 1) % THEMES.length;
+      if (appState.gameState.matches.length > 0) {
+        const pairs = appState.gameState.matches.map((m) => [m.p1, m.p2]);
         createMatchesFromPairs(pairs);
       } else {
-        publishTeacherState(false);
+        broadcastGameState();
         renderUI();
       }
     });
 
-    // 4. Exit Teacher (locks all students & returns to login)
+    // 4. Exit Teacher (broadcasts teacher_left, destroys peer, returns to login)
     btnExit.addEventListener("click", () => {
-      if (!state.isTeacher) return;
+      if (!appState.isTeacher) return;
       sfx.playWoodClick();
-      state.teacherOnline = false;
-      state.matches = [];
-      state.roundId = 0;
-      publishTeacherState(true);
 
-      state.joined = false;
-      state.isTeacher = false;
-      state.myName = "";
+      for (const { conn } of connections.values()) {
+        if (conn && conn.open) {
+          try { conn.send({ type: "teacher_left" }); } catch (_) {}
+        }
+      }
+      destroyPeerSafely();
+
+      appState.joined = false;
+      appState.isTeacher = false;
+      appState.teacherOnline = false;
+      appState.myName = "";
+      appState.myId = "";
+      appState.gameState = {
+        status: "lobby",
+        themeIndex: 0,
+        players: {},
+        matches: [],
+        roundId: 0
+      };
       nameInput.value = "";
       entryOverlay.classList.remove("hidden");
-      // Reconnect without Teacher LWT
-      connectMQTT(false);
+      updateStatusDot("waiting", "Очікування входу");
       renderUI();
     });
 
@@ -1340,61 +1381,36 @@
     /* =====================================================================
        7. PLAYER INPUTS (TAP / CLICK / SPACEBAR WITH ANTI-HOLD)
        ===================================================================== */
-    function performLocalPull(match, side) {
+    function sendPullOrBonus(match, side, bonusId = null) {
       const now = Date.now();
       const stunUntil = side === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
       if (now < stunUntil) return;
-      if (now - state.lastPullAt < 95) return;
-      state.lastPullAt = now;
 
-      const power = 5;
-      const dir = side === 1 ? -1 : 1;
-      applyPullDelta(match, side, dir * power, true);
-
-      publishJSON(TOPIC_ACT, {
-        roundId: state.roundId,
-        matchId: match.id,
-        side,
-        type: "pull",
-        power,
-        actorId: state.myId
-      });
-
-      if (state.isTeacher) {
-        publishTeacherState(false);
+      if (!bonusId) {
+        if (now - appState.lastPullAt < 90) return;
+        appState.lastPullAt = now;
       }
-    }
 
-    function performLocalBonusGrab(match, side, bonus) {
-      const idx = (match.bonuses || []).findIndex((b) => b.id === bonus.id);
-      if (idx === -1) return;
-      match.bonuses.splice(idx, 1);
-
-      applyBonusEffect(match, side, bonus, true);
-
-      publishJSON(TOPIC_ACT, {
-        roundId: state.roundId,
-        matchId: match.id,
-        side,
-        type: "bonus",
-        bonusId: bonus.id,
-        actorId: state.myId
-      });
-
-      if (state.isTeacher) {
-        publishTeacherState(false);
+      if (appState.isTeacher) {
+        processAuthoritativeAction(match.id, side, bonusId);
+      } else if (hostConn && hostConn.open && appState.teacherOnline) {
+        try {
+          hostConn.send({
+            type: "pull",
+            matchId: match.id,
+            side,
+            bonusId
+          });
+        } catch (_) {}
       }
     }
 
     function handleArenaPointerDown(match, canvas, clientX, clientY) {
-      if (!state.joined || !isMyMatch(match) || match.winner) return;
-      if (!state.isTeacher && !isTeacherCurrentlyOnline()) return;
+      if (!appState.joined || !isMyMatch(match) || match.winner) return;
+      if (!appState.isTeacher && !appState.teacherOnline) return;
+      if (appState.gameState.status !== "playing") return;
 
-      const side = match.p1.id === state.myId ? 1 : 2;
-      const now = Date.now();
-      const stunUntil = side === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
-      if (now < stunUntil) return;
-
+      const side = match.p1.id === appState.myId ? 1 : 2;
       const rect = canvas.getBoundingClientRect();
       const nx = (clientX - rect.left) / rect.width;
       const ny = (clientY - rect.top) / rect.height;
@@ -1406,31 +1422,33 @@
           const dx = (nx - bonus.x) * rect.width;
           const dy = (ny - bonus.y) * rect.height;
           if (Math.hypot(dx, dy) <= hitR) {
-            performLocalBonusGrab(match, side, bonus);
+            sendPullOrBonus(match, side, bonus.id);
             return;
           }
         }
       }
 
-      performLocalPull(match, side);
+      sendPullOrBonus(match, side, null);
     }
 
     // Spacebar pulling (anti-hold: ignore e.repeat)
     window.addEventListener("keydown", (e) => {
       if (e.code !== "Space" || e.repeat) return;
-      if (!state.joined) return;
-      if (!state.isTeacher && !isTeacherCurrentlyOnline()) return;
-      const myMatch = state.matches.find((m) => isMyMatch(m) && !m.winner);
+      if (!appState.joined) return;
+      if (!appState.isTeacher && !appState.teacherOnline) return;
+      if (appState.gameState.status !== "playing") return;
+
+      const myMatch = appState.gameState.matches.find((m) => isMyMatch(m) && !m.winner);
       if (!myMatch) return;
       e.preventDefault();
-      const side = myMatch.p1.id === state.myId ? 1 : 2;
-      performLocalPull(myMatch, side);
+      const side = myMatch.p1.id === appState.myId ? 1 : 2;
+      sendPullOrBonus(myMatch, side, null);
     });
 
     function spawnLocalBurst(matchId, nx, ny, kind) {
       let vis = arenaVisuals.get(matchId);
       if (!vis) {
-        vis = { smoothPos: 0, fx: [], victorySpawned: false };
+        vis = { smoothPos: 0, fx: [] };
         arenaVisuals.set(matchId, vis);
       }
       const count = (kind === "chili" || kind === "confetti" || kind === "melon" || kind === "mud") ? 20 : kind === "dust" ? 6 : 12;
@@ -1467,9 +1485,10 @@
     function renderUI() {
       updateLockState();
 
-      const inGame = isTeacherCurrentlyOnline() && state.matches.length > 0;
+      const matches = appState.gameState.matches || [];
+      const inGame = (appState.isTeacher || appState.teacherOnline) && appState.gameState.status === "playing" && matches.length > 0;
       const key = inGame
-        ? state.matches.map((m) => `${m.id}:${m.p1.id}:${m.p2.id}`).join("|")
+        ? matches.map((m) => `${m.id}:${m.p1.id}:${m.p2.id}`).join("|")
         : "LOBBY";
 
       if (key !== renderedMatchKey) {
@@ -1477,7 +1496,7 @@
         arenasGrid.innerHTML = "";
 
         if (inGame) {
-          const sorted = [...state.matches].sort((a, b) => {
+          const sorted = [...matches].sort((a, b) => {
             const aMine = isMyMatch(a) ? -1 : 0;
             const bMine = isMyMatch(b) ? -1 : 0;
             return aMine - bMine;
@@ -1503,7 +1522,7 @@
             canvas.className = "arena-canvas";
 
             canvas.addEventListener("pointerdown", (ev) => {
-              const latest = state.matches.find((m) => m.id === match.id);
+              const latest = (appState.gameState.matches || []).find((m) => m.id === match.id);
               if (latest) handleArenaPointerDown(latest, canvas, ev.clientX, ev.clientY);
             });
 
@@ -1515,11 +1534,11 @@
 
       if (inGame) {
         const pairedIds = new Set();
-        state.matches.forEach((m) => {
+        matches.forEach((m) => {
           pairedIds.add(m.p1.id);
           pairedIds.add(m.p2.id);
         });
-        const waiting = Array.from(state.students.values()).filter((s) => !pairedIds.has(s.id));
+        const waiting = Object.values(appState.gameState.players || {}).filter((s) => !pairedIds.has(s.id));
         if (waiting.length > 0) {
           lobbyStrip.classList.add("visible");
           lobbyStrip.innerHTML = waiting
@@ -1539,6 +1558,7 @@
     function fillCircle(ctx, x, y, r) {
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.closePath();
       ctx.fill();
     }
 
@@ -1559,7 +1579,7 @@
       ctx.fillStyle = sunGrad;
       fillCircle(ctx, sunX, sunY, h * 0.24);
 
-      // Drifting clouds (separate beginPath per circle to prevent triangle artifacts)
+      // Drifting clouds (clean independent circles)
       ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
       for (let c = 0; c < 3; c++) {
         const cx = ((c * 0.36 + t * 0.012) % 1.2 - 0.1) * w;
@@ -1592,7 +1612,7 @@
         ctx.fill();
       }
 
-      // Swaying trees (separate beginPath per foliage puff — zero stray triangles)
+      // Swaying trees (clean independent circles)
       [0.08, 0.22, 0.78, 0.92].forEach((px, i) => {
         const tx = w * px;
         const ty = h * 0.58;
@@ -1987,8 +2007,7 @@
       const auraColor =
         type === "chili" ? "rgba(255, 85, 30, 0.55)" :
         type === "banana" ? "rgba(255, 230, 50, 0.55)" :
-        type === "acorn" ? "rgba(255, 195, 45, 0.55)" :
-        "rgba(230, 65, 155, 0.55)";
+        "rgba(255, 195, 45, 0.55)";
 
       const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.45);
       grad.addColorStop(0, auraColor);
@@ -2011,18 +2030,6 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      } else if (type === "berry") {
-        ctx.fillStyle = "#d92b6b";
-        [[-5, 3, 0.42], [5, 3, 0.42], [0, -3, 0.44]].forEach(([bx, by, br]) => {
-          ctx.beginPath();
-          ctx.arc(bx, by, r * br, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        });
-        ctx.fillStyle = "#52b334";
-        ctx.beginPath();
-        ctx.ellipse(0, -r * 0.62, r * 0.4, r * 0.18, 0, 0, Math.PI * 2);
-        ctx.fill();
       } else if (type === "chili") {
         ctx.fillStyle = "#e82c1e";
         ctx.beginPath();
@@ -2074,7 +2081,7 @@
 
       let vis = arenaVisuals.get(match.id);
       if (!vis) {
-        vis = { smoothPos: match.pos || 0, fx: [], victorySpawned: false };
+        vis = { smoothPos: match.pos || 0, fx: [] };
         arenaVisuals.set(match.id, vis);
       }
       vis.smoothPos += ((match.pos || 0) - vis.smoothPos) * 0.25;
@@ -2127,12 +2134,14 @@
       const rightX = match.winner === 1 ? w * 0.5 + 12 * scale : w * 0.77 + shiftX * 0.48;
 
       if (!match.winner) {
+        const anim = appState.pullAnim.get(match.id) || { p1: 0, p2: 0 };
+        const vib = (now - anim.p1 < 220 || now - anim.p2 < 220) ? Math.sin(t * 55) * 2.5 : 0;
         ctx.strokeStyle = "#6e471b";
         ctx.lineWidth = 10 * scale;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(leftX + 18 * scale, groundY - 6 * scale);
-        ctx.quadraticCurveTo(melonX, groundY + 2 * scale, rightX - 18 * scale, groundY - 6 * scale);
+        ctx.quadraticCurveTo(melonX, groundY + (2 + vib) * scale, rightX - 18 * scale, groundY - 6 * scale);
         ctx.stroke();
         ctx.strokeStyle = "#e0b065";
         ctx.lineWidth = 5 * scale;
@@ -2149,14 +2158,13 @@
         drawWatermelon(ctx, melonX, melonY, 28 * scale, (vis.smoothPos / 100) * 0.35);
       }
 
-      const anim = state.pullAnim.get(match.id) || { p1: 0, p2: 0 };
-      const boost = state.boostAnim.get(match.id) || { p1: 0, p2: 0 };
+      const anim = appState.pullAnim.get(match.id) || { p1: 0, p2: 0 };
 
       drawRaccoon(ctx, leftX, groundY - 8 * scale, scale, 1, "#d93829", {
         t,
-        straining: now - anim.p1 < 300,
+        straining: now - anim.p1 < 300 || vis.smoothPos > 25,
         stunned: now < (match.stun1 || 0),
-        boosted: now < boost.p1,
+        boosted: now < (match.boost1 || 0),
         celebrating: match.winner === 1,
         splashed: match.winner === 2,
         isTeacher: Boolean(match.p1.isTeacher)
@@ -2164,9 +2172,9 @@
 
       drawRaccoon(ctx, rightX, groundY - 8 * scale, scale, -1, "#2a75cf", {
         t,
-        straining: now - anim.p2 < 300,
+        straining: now - anim.p2 < 300 || vis.smoothPos < -25,
         stunned: now < (match.stun2 || 0),
-        boosted: now < boost.p2,
+        boosted: now < (match.boost2 || 0),
         celebrating: match.winner === 2,
         splashed: match.winner === 1,
         isTeacher: Boolean(match.p2.isTeacher)
@@ -2175,15 +2183,6 @@
       // Player wooden nameplates
       drawWoodenNameTag(ctx, leftX, groundY + 28 * scale, match.p1.name, scale, "#962a1f");
       drawWoodenNameTag(ctx, rightX, groundY + 28 * scale, match.p2.name, scale, "#1e5694");
-
-      if (match.winner && !vis.victorySpawned) {
-        vis.victorySpawned = true;
-        spawnLocalBurst(match.id, 0.5, 0.72, "mud");
-        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "melon");
-        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "confetti");
-      } else if (!match.winner) {
-        vis.victorySpawned = false;
-      }
 
       // Draw active bonuses
       if (!match.winner && Array.isArray(match.bonuses)) {
@@ -2226,6 +2225,8 @@
           ctx.fillStyle =
             p.kind === "chili" ? "#ff661a" :
             p.kind === "mud" ? "#5c3b1e" :
+            p.kind === "acorn" ? "#ffd24c" :
+            p.kind === "banana" ? "#ffe94d" :
             p.kind === "confetti" ? (i % 2 === 0 ? "#ffd942" : "#ff6b8b") :
             "#d9e6b5";
           fillCircle(ctx, 0, 0, p.size * scale);
@@ -2247,12 +2248,21 @@
 
       bgCtx.save();
       bgCtx.scale(dpr, dpr);
-      const theme = THEMES[state.themeIndex % THEMES.length];
+      const theme = THEMES[appState.gameState.themeIndex % THEMES.length];
       drawNatureScene(bgCtx, w, h, theme, t);
 
-      const inGame = isTeacherCurrentlyOnline() && state.matches.length > 0;
+      const matches = appState.gameState.matches || [];
+      const inGame = (appState.isTeacher || appState.teacherOnline) && appState.gameState.status === "playing" && matches.length > 0;
+
       if (!inGame) {
-        const list = Array.from(state.students.values());
+        let list = [];
+        if (appState.isTeacher || appState.teacherOnline) {
+          list = Object.values(appState.gameState.players || {});
+        } else if (appState.joined && !appState.isTeacher) {
+          // Offline student sees their own raccoon waiting on the meadow
+          list = [{ id: appState.myId, name: appState.myName, color: "#d93829" }];
+        }
+
         const count = list.length;
         if (count > 0) {
           const cols = Math.min(count, 6);
@@ -2266,7 +2276,7 @@
             const y = h * (0.64 + (row / Math.max(1, rows)) * 0.2) - bounce;
             const scale = Math.max(0.55, Math.min(0.95, w / 1100));
 
-            drawRaccoon(bgCtx, x, y, scale, col % 2 === 0 ? 1 : -1, col % 2 === 0 ? "#d93829" : "#2a75cf", {
+            drawRaccoon(bgCtx, x, y, scale, col % 2 === 0 ? 1 : -1, student.color || "#d93829", {
               t: t + idx * 0.7
             });
             drawWoodenNameTag(bgCtx, x, y + 36 * scale + bounce * 0.5, student.name, scale, "#6d3e1b");
@@ -2279,14 +2289,14 @@
 
     function animate(nowMs) {
       const t = nowMs * 0.001;
-      const theme = THEMES[state.themeIndex % THEMES.length];
+      const theme = THEMES[appState.gameState.themeIndex % THEMES.length];
 
       renderWaitingClearing(t);
 
       const cards = arenasGrid.querySelectorAll(".arena-card");
       cards.forEach((card) => {
         const matchId = card.dataset.matchId;
-        const match = state.matches.find((m) => m.id === matchId);
+        const match = (appState.gameState.matches || []).find((m) => m.id === matchId);
         const canvas = card.querySelector("canvas");
         if (match && canvas) {
           renderDuelArena(canvas, match, theme, t);
@@ -2297,7 +2307,6 @@
     }
 
     window.onload = function () {
-      connectMQTT(false);
       requestAnimationFrame(animate);
     };
   </script>
