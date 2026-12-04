@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Єноти і Кавун</title>
+  <!-- Standalone real-time MQTT over WebSockets (works directly on GitHub Pages, zero API keys) -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
   <style>
     /* =====================================================================
        BASE & FULLSCREEN WIDESCREEN LAYOUT (100vw x 100vh, NO SCROLL)
@@ -169,7 +171,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(20, 42, 18, 0.25), rgba(10, 22, 10, 0.62));
+      background: radial-gradient(circle at center, rgba(20, 42, 18, 0.22), rgba(10, 22, 10, 0.58));
       backdrop-filter: blur(2px);
       transition: opacity 0.2s ease;
     }
@@ -181,7 +183,7 @@
 
     .entry-plaque {
       position: relative;
-      width: min(370px, 88vw);
+      width: min(360px, 88vw);
       padding: 28px 24px 24px;
       display: flex;
       flex-direction: column;
@@ -244,8 +246,8 @@
       display: none;
       align-items: center;
       justify-content: center;
-      width: 54px;
-      height: 54px;
+      width: 52px;
+      height: 52px;
       border-radius: 16px;
       padding: 8px;
       animation: gentleFloat 2.4s ease-in-out infinite;
@@ -260,25 +262,30 @@
       50% { transform: translateY(-4px); }
     }
 
-    /* Subtle sync status indicator dot */
+    /* Subtle connection status orb in bottom-right corner */
     #status-dot {
       position: fixed;
       bottom: 10px;
       right: 12px;
       z-index: 50;
-      width: 11px;
-      height: 11px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       background: #f5b027;
       border: 2px solid #2b1708;
       box-shadow: 0 0 8px rgba(245, 176, 39, 0.85);
       pointer-events: none;
-      transition: background 0.3s ease, box-shadow 0.3s ease;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
     }
 
     #status-dot.online {
       background: #4ce05a;
-      box-shadow: 0 0 9px rgba(76, 224, 90, 0.9);
+      box-shadow: 0 0 10px rgba(76, 224, 90, 0.95);
+    }
+
+    #status-dot.error {
+      background: #eb4034;
+      box-shadow: 0 0 10px rgba(235, 64, 52, 0.95);
     }
 
     /* =====================================================================
@@ -386,7 +393,7 @@
       position: absolute;
       inset: 0;
       z-index: 25;
-      background: rgba(15, 30, 14, 0.1);
+      background: rgba(15, 30, 14, 0.08);
       pointer-events: auto;
       cursor: not-allowed;
     }
@@ -406,7 +413,7 @@
       <div style="display:flex; align-items:center; gap:10px;">
         <!-- Custom SVG Wooden Padlock (shown to students when teacher is offline) -->
         <div id="lock-badge" class="wood-panel" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
+          <svg viewBox="0 0 48 48" width="32" height="32" fill="none">
             <path d="M14 22V15C14 9.5 18.5 5 24 5C29.5 5 34 9.5 34 15V22" stroke="#f5c75d" stroke-width="5" stroke-linecap="round"/>
             <rect x="9" y="21" width="30" height="22" rx="6" fill="#d99a2b" stroke="#3a1f0b" stroke-width="3.5"/>
             <circle cx="24" cy="30" r="3.5" fill="#3a1f0b"/>
@@ -415,7 +422,7 @@
         </div>
       </div>
 
-      <!-- Teacher Control Bar (4 custom-SVG-icon buttons) -->
+      <!-- Teacher Control Bar (4 SVG-icon buttons, visible only to Teacher) -->
       <div id="teacher-controls" class="wood-panel">
         <button id="btn-shuffle" class="wood-btn leaf-green" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -516,20 +523,13 @@
       </form>
     </div>
 
-    <!-- Subtle sync status dot -->
+    <!-- Subtle connection status orb -->
     <div id="status-dot"></div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, doc, setDoc, updateDoc, deleteDoc,
-      collection, onSnapshot, increment
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+  <script>
     /* =====================================================================
-       1. SYNTHESIZED WEB AUDIO API SOUND ENGINE (SAFE TRY/CATCH)
+       1. SYNTHESIZED WEB AUDIO API SOUND ENGINE (ZERO EXTERNAL FILES)
        ===================================================================== */
     class SoundEngine {
       constructor() {
@@ -551,6 +551,23 @@
           return null;
         }
       }
+      playWoodClick() {
+        try {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.055);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } catch (_) {}
+      }
       playRopeCreak() {
         try {
           const ctx = this.ensure();
@@ -559,8 +576,8 @@
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(140 + Math.random() * 45, now);
-          osc.frequency.exponentialRampToValueAtTime(78, now + 0.08);
+          osc.frequency.setValueAtTime(145 + Math.random() * 45, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
           gain.gain.setValueAtTime(0.14, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
           osc.connect(gain).connect(ctx.destination);
@@ -568,59 +585,44 @@
           osc.stop(now + 0.1);
         } catch (_) {}
       }
-      playChime() {
+      playSparkle() {
         try {
           const ctx = this.ensure();
           if (!ctx) return;
           const now = ctx.currentTime;
-          [660, 990].forEach((f, i) => {
+          [660, 880, 1175].forEach((f, i) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = "sine";
-            osc.frequency.setValueAtTime(f, now + i * 0.05);
-            gain.gain.setValueAtTime(0.18, now + i * 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.22);
+            osc.frequency.setValueAtTime(f, now + i * 0.045);
+            gain.gain.setValueAtTime(0.15, now + i * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.2);
             osc.connect(gain).connect(ctx.destination);
-            osc.start(now + i * 0.05);
-            osc.stop(now + i * 0.05 + 0.24);
+            osc.start(now + i * 0.045);
+            osc.stop(now + i * 0.045 + 0.22);
           });
         } catch (_) {}
       }
-      playPop() {
+      playChiliSizzle() {
         try {
           const ctx = this.ensure();
           if (!ctx) return;
           const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(760, now + 0.1);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          osc.connect(gain).connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.13);
-        } catch (_) {}
-      }
-      playChili() {
-        try {
-          const ctx = this.ensure();
-          if (!ctx) return;
-          const now = ctx.currentTime;
-          const bufferSize = Math.floor(ctx.sampleRate * 0.24);
+          const bufferSize = Math.floor(ctx.sampleRate * 0.26);
           const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
           const data = buffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
           const noise = ctx.createBufferSource();
           noise.buffer = buffer;
           const filter = ctx.createBiquadFilter();
           filter.type = "bandpass";
-          filter.frequency.setValueAtTime(900, now);
-          filter.frequency.exponentialRampToValueAtTime(2800, now + 0.22);
+          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.exponentialRampToValueAtTime(3000, now + 0.24);
           const gain = ctx.createGain();
           gain.gain.setValueAtTime(0.24, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
           noise.connect(filter).connect(gain).connect(ctx.destination);
           noise.start(now);
         } catch (_) {}
@@ -633,10 +635,10 @@
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "sine";
-          osc.frequency.setValueAtTime(920, now);
-          osc.frequency.exponentialRampToValueAtTime(240, now + 0.18);
-          osc.frequency.exponentialRampToValueAtTime(640, now + 0.28);
-          osc.frequency.exponentialRampToValueAtTime(180, now + 0.42);
+          osc.frequency.setValueAtTime(940, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.17);
+          osc.frequency.exponentialRampToValueAtTime(650, now + 0.27);
+          osc.frequency.exponentialRampToValueAtTime(175, now + 0.42);
           gain.gain.setValueAtTime(0.2, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
           osc.connect(gain).connect(ctx.destination);
@@ -649,19 +651,21 @@
           const ctx = this.ensure();
           if (!ctx) return;
           const now = ctx.currentTime;
-          const bufferSize = Math.floor(ctx.sampleRate * 0.35);
+          const bufferSize = Math.floor(ctx.sampleRate * 0.36);
           const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
           const data = buffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.11));
+          }
           const noise = ctx.createBufferSource();
           noise.buffer = buffer;
           const filter = ctx.createBiquadFilter();
           filter.type = "lowpass";
-          filter.frequency.setValueAtTime(650, now);
-          filter.frequency.exponentialRampToValueAtTime(170, now + 0.32);
+          filter.frequency.setValueAtTime(680, now);
+          filter.frequency.exponentialRampToValueAtTime(160, now + 0.34);
           const gain = ctx.createGain();
           gain.gain.setValueAtTime(0.32, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
           noise.connect(filter).connect(gain).connect(ctx.destination);
           noise.start(now);
         } catch (_) {}
@@ -676,13 +680,13 @@
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = "triangle";
-            const t = now + idx * 0.09;
+            const t = now + idx * 0.085;
             osc.frequency.setValueAtTime(freq, t);
             gain.gain.setValueAtTime(0.18, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
             osc.connect(gain).connect(ctx.destination);
             osc.start(t);
-            osc.stop(t + 0.3);
+            osc.stop(t + 0.32);
           });
         } catch (_) {}
       }
@@ -696,7 +700,7 @@
     const THEMES = [
       {
         name: "sunny-meadow",
-        skyTop: "#63c6f2",
+        skyTop: "#5dc2f0",
         skyBottom: "#d8f5b8",
         hillBack: "#60a846",
         groundTop: "#5db53b",
@@ -721,7 +725,7 @@
         mudHighlight: "#7a4d28"
       },
       {
-        name: "riverside-reeds",
+        name: "riverside-meadow",
         skyTop: "#4faee8",
         skyBottom: "#c5f0f7",
         hillBack: "#489968",
@@ -750,59 +754,43 @@
     ];
 
     /* =====================================================================
-       3. PER-TAB UNIQUE CLIENT ID & CLOCK-SKEW-IMMUNE PRESENCE STATE
+       3. MQTT CONFIGURATION & APPLICATION STATE
        ===================================================================== */
-    const clientId = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9);
+    const BROKERS = [
+      "wss://broker.emqx.io:8084/mqtt",
+      "wss://broker.hivemq.com:8884/mqtt"
+    ];
 
-    let appId = "raccoon-duels-app";
-    try {
-      if (typeof __app_id !== "undefined" && __app_id) appId = String(__app_id);
-    } catch (_) {}
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomSlug = (urlParams.get("room") || "main").replace(/[^a-zA-Z0-9_-]/g, "") || "main";
+    const TOPIC_PREFIX = `olga_raccoon_duel_v2/${roomSlug}`;
+    const TOPIC_PRESENCE = `${TOPIC_PREFIX}/presence`;
+    const TOPIC_STATE = `${TOPIC_PREFIX}/state`;
+    const TOPIC_ACT = `${TOPIC_PREFIX}/act`;
 
-    let firebaseConfig = null;
-    try {
-      if (typeof __firebase_config !== "undefined" && __firebase_config) {
-        firebaseConfig = typeof __firebase_config === "string"
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
-      }
-    } catch (_) {}
-
-    let initialAuthToken = null;
-    try {
-      if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-        initialAuthToken = __initial_auth_token;
-      }
-    } catch (_) {}
-
-    let db = null;
-    let auth = null;
-    let firebaseReady = false;
+    const myId = "rac_" + Math.random().toString(36).slice(2, 10);
 
     const state = {
       joined: false,
-      myId: clientId,
+      myId,
       myName: "",
       isTeacher: false,
-      players: new Map(),           // id -> playerDoc
-      lastPulseByPlayer: new Map(), // id -> last seen pulse value
-      localSeenAt: new Map(),       // id -> local Date.now() when active/pulse changed
-      room: {
-        teacherActive: false,
-        teacherId: null,
-        teacherName: "",
-        teacherPulse: 0,
-        status: "lobby",
-        themeIndex: 0,
-        roundId: 0
-      },
-      lastTeacherPulse: null,
-      teacherSeenAt: 0,
-      duels: new Map(),             // duelId -> duelDoc
-      lastPullLocal: 0,
-      pendingDeltas: new Map(),     // duelId -> accumulated delta to flush via increment()
-      localPullAnim: new Map()      // duelId -> { left: ts, right: ts }
+      connected: false,
+      brokerIndex: 0,
+      students: new Map(),      // id -> { id, name, lastSeen }
+      teacherOnline: false,
+      teacherId: null,
+      teacherLastSeen: 0,
+      themeIndex: 0,
+      roundId: 0,
+      matches: [],              // array of match objects
+      lastPullAt: 0,
+      pullAnim: new Map(),      // matchId -> { p1: ts, p2: ts }
+      boostAnim: new Map()      // matchId -> { p1: untilTs, p2: untilTs }
     };
+
+    let mqttClient = null;
+    let fallbackTimer = null;
 
     const arenaVisuals = new Map();
     const bgParticles = Array.from({ length: 28 }, (_, i) => ({
@@ -835,411 +823,510 @@
     const iconSoundOn = document.getElementById("icon-sound-on");
     const iconSoundOff = document.getElementById("icon-sound-off");
 
-    // Strict public Firestore paths
-    const roomDocRef = () => doc(db, "artifacts", appId, "public", "data", "raccoon_room", "state");
-    const playersColRef = () => collection(db, "artifacts", appId, "public", "data", "raccoon_players");
-    const playerDocRef = (id) => doc(db, "artifacts", appId, "public", "data", "raccoon_players", id);
-    const duelsColRef = () => collection(db, "artifacts", appId, "public", "data", "raccoon_duels");
-    const duelDocRef = (id) => doc(db, "artifacts", appId, "public", "data", "raccoon_duels", id);
+    function setConnectionStatus(status) {
+      statusDot.classList.remove("online", "error");
+      if (status === "online") statusDot.classList.add("online");
+      else if (status === "error") statusDot.classList.add("error");
+    }
 
     /* =====================================================================
-       4. ROCK-SOLID FIREBASE INIT & REAL-TIME SUBSCRIPTIONS
+       4. REAL-TIME MQTT ENGINE (PRIMARY + 5s AUTOMATIC FALLBACK + TEACHER LWT)
        ===================================================================== */
-    async function initFirebase() {
-      if (!firebaseConfig) return;
-      try {
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        if (initialAuthToken) {
-          try {
-            await signInWithCustomToken(auth, initialAuthToken);
-          } catch (_) {
-            await signInAnonymously(auth);
-          }
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        firebaseReady = true;
-        statusDot.classList.add("online");
-        subscribeFirestore();
-
-        // If user already logged in before auth finished, push presence immediately
-        if (state.joined) {
-          await sendMyHeartbeat(true);
-          if (state.isTeacher) {
-            await sendTeacherRoomHeartbeat();
-          }
-        }
-      } catch (err) {
-        console.warn("Firebase init error:", err);
+    function connectMQTT(useTeacherWill = false) {
+      clearTimeout(fallbackTimer);
+      if (mqttClient) {
+        try {
+          mqttClient.removeAllListeners();
+          mqttClient.end(true);
+        } catch (_) {}
+        mqttClient = null;
       }
-    }
 
-    function subscribeFirestore() {
-      if (!firebaseReady || !db) return;
-
-      // 1. Players presence listener (clock-skew-immune via pulse tracking)
-      onSnapshot(
-        playersColRef(),
-        (snap) => {
-          const now = Date.now();
-          const currentIds = new Set();
-
-          snap.forEach((docSnap) => {
-            const p = docSnap.data();
-            const id = docSnap.id;
-            currentIds.add(id);
-            state.players.set(id, p);
-
-            if (p && p.active) {
-              const prevPulse = state.lastPulseByPlayer.get(id);
-              if (prevPulse === undefined || prevPulse !== p.pulse) {
-                state.lastPulseByPlayer.set(id, p.pulse);
-                state.localSeenAt.set(id, now);
-              }
-            } else {
-              state.localSeenAt.delete(id);
-              state.lastPulseByPlayer.delete(id);
-            }
-          });
-
-          for (const existingId of Array.from(state.players.keys())) {
-            if (!currentIds.has(existingId)) {
-              state.players.delete(existingId);
-              state.localSeenAt.delete(existingId);
-              state.lastPulseByPlayer.delete(existingId);
-            }
-          }
-
-          renderUI();
-        },
-        (err) => console.warn("Players snapshot error:", err)
-      );
-
-      // 2. Room state listener
-      onSnapshot(
-        roomDocRef(),
-        (snap) => {
-          if (snap.exists()) {
-            const data = snap.data();
-            state.room = { ...state.room, ...data };
-            if (data.teacherActive) {
-              if (state.lastTeacherPulse === null || state.lastTeacherPulse !== data.teacherPulse) {
-                state.lastTeacherPulse = data.teacherPulse;
-                state.teacherSeenAt = Date.now();
-              }
-            } else {
-              state.lastTeacherPulse = null;
-              state.teacherSeenAt = 0;
-            }
-          }
-          renderUI();
-        },
-        (err) => console.warn("Room snapshot error:", err)
-      );
-
-      // 3. Duels listener
-      onSnapshot(
-        duelsColRef(),
-        (snap) => {
-          const next = new Map();
-          snap.forEach((docSnap) => {
-            const data = docSnap.data();
-            const prev = state.duels.get(docSnap.id);
-            triggerDuelEventSounds(prev, data);
-            next.set(docSnap.id, data);
-          });
-          state.duels = next;
-          renderUI();
-        },
-        (err) => console.warn("Duels snapshot error:", err)
-      );
-    }
-
-    function triggerDuelEventSounds(prev, next) {
-      if (!prev || !next || !isMyDuel(next)) return;
-      if (!prev.winner && next.winner) {
-        sfx.playMudSplash();
-        setTimeout(() => sfx.playVictoryFanfare(), 220);
+      if (typeof mqtt === "undefined") {
+        setConnectionStatus("error");
+        return;
       }
-      if ((next.leftStunUntil || 0) > (prev.leftStunUntil || 0) || (next.rightStunUntil || 0) > (prev.rightStunUntil || 0)) {
-        sfx.playBananaSlip();
-      }
-      if ((next.leftBoostUntil || 0) > (prev.leftBoostUntil || 0) || (next.rightBoostUntil || 0) > (prev.rightBoostUntil || 0)) {
-        sfx.playChili();
-      }
-    }
 
-    async function sendMyHeartbeat(active = true) {
-      const pulse = Math.random();
-      const playerObj = {
-        id: state.myId,
-        name: state.myName,
-        isTeacher: state.isTeacher,
-        active,
-        pulse
+      state.connected = false;
+      setConnectionStatus("connecting");
+
+      const brokerUrl = BROKERS[state.brokerIndex % BROKERS.length];
+      const options = {
+        clean: true,
+        clientId: "rac_" + Math.random().toString(36).slice(2, 10),
+        keepalive: 20,
+        reconnectPeriod: 2000,
+        connectTimeout: 5000
       };
 
-      if (active) {
-        state.players.set(state.myId, playerObj);
-        state.lastPulseByPlayer.set(state.myId, pulse);
-        state.localSeenAt.set(state.myId, Date.now());
+      // Configure Last Will and Testament (LWT) when connecting as Teacher
+      if (useTeacherWill) {
+        options.will = {
+          topic: TOPIC_STATE,
+          payload: JSON.stringify({
+            teacherOnline: false,
+            teacherId: null,
+            themeIndex: state.themeIndex,
+            roundId: 0,
+            matches: []
+          }),
+          qos: 0,
+          retain: true
+        };
+      }
+
+      try {
+        mqttClient = mqtt.connect(brokerUrl, options);
+      } catch (_) {
+        setConnectionStatus("error");
+        return;
+      }
+
+      // If primary broker fails to connect within 5 seconds, switch to fallback broker
+      fallbackTimer = setTimeout(() => {
+        if (!state.connected) {
+          state.brokerIndex = (state.brokerIndex + 1) % BROKERS.length;
+          connectMQTT(state.joined && state.isTeacher);
+        }
+      }, 5000);
+
+      mqttClient.on("connect", () => {
+        clearTimeout(fallbackTimer);
+        state.connected = true;
+        setConnectionStatus("online");
+
+        mqttClient.subscribe([TOPIC_PRESENCE, TOPIC_STATE, TOPIC_ACT], (err) => {
+          if (err) return;
+          if (state.joined) {
+            if (state.isTeacher) {
+              publishTeacherState();
+            } else {
+              publishStudentPresence();
+            }
+          }
+        });
+      });
+
+      mqttClient.on("reconnect", () => {
+        state.connected = false;
+        setConnectionStatus("connecting");
+      });
+
+      mqttClient.on("error", () => {
+        state.connected = false;
+        setConnectionStatus("error");
+      });
+
+      mqttClient.on("close", () => {
+        state.connected = false;
+        setConnectionStatus("connecting");
+      });
+
+      mqttClient.on("message", (topic, payloadBuffer) => {
+        try {
+          const msg = JSON.parse(payloadBuffer.toString());
+          if (topic === TOPIC_PRESENCE) handlePresenceMessage(msg);
+          else if (topic === TOPIC_STATE) handleStateMessage(msg);
+          else if (topic === TOPIC_ACT) handleActMessage(msg);
+        } catch (_) {}
+      });
+    }
+
+    function publishJSON(topic, obj, opts = {}) {
+      if (!mqttClient || !state.connected) return;
+      try {
+        mqttClient.publish(topic, JSON.stringify(obj), opts);
+      } catch (_) {}
+    }
+
+    function publishStudentPresence(left = false) {
+      if (!state.joined || state.isTeacher) return;
+      if (left) {
+        publishJSON(TOPIC_PRESENCE, { id: state.myId, left: true });
       } else {
-        state.players.delete(state.myId);
-        state.lastPulseByPlayer.delete(state.myId);
-        state.localSeenAt.delete(state.myId);
+        publishJSON(TOPIC_PRESENCE, {
+          id: state.myId,
+          name: state.myName,
+          role: "student",
+          ts: Date.now()
+        });
+      }
+    }
+
+    function publishTeacherState(forceOffline = false) {
+      const payload = forceOffline
+        ? {
+            teacherOnline: false,
+            teacherId: null,
+            themeIndex: state.themeIndex,
+            roundId: 0,
+            matches: []
+          }
+        : {
+            teacherOnline: true,
+            teacherId: state.myId,
+            themeIndex: state.themeIndex,
+            roundId: state.roundId,
+            matches: state.matches
+          };
+      publishJSON(TOPIC_STATE, payload, { retain: true });
+    }
+
+    function handlePresenceMessage(msg) {
+      if (!msg || !msg.id) return;
+      if (msg.left) {
+        state.students.delete(msg.id);
+      } else if (msg.role === "student" && msg.name) {
+        state.students.set(msg.id, {
+          id: msg.id,
+          name: String(msg.name),
+          lastSeen: Date.now()
+        });
+      }
+      renderUI();
+    }
+
+    function handleStateMessage(msg) {
+      if (!msg || typeof msg !== "object") return;
+      // Teacher is authoritative for state; ignore own retained echo
+      if (state.joined && state.isTeacher && msg.teacherId === state.myId) return;
+
+      const prevMatchesById = new Map(state.matches.map((m) => [m.id, m]));
+      state.teacherOnline = Boolean(msg.teacherOnline);
+      state.teacherId = msg.teacherId || null;
+      if (state.teacherOnline) {
+        state.teacherLastSeen = Date.now();
+      } else {
+        state.teacherLastSeen = 0;
       }
 
-      if (firebaseReady && db) {
-        try {
-          await setDoc(playerDocRef(state.myId), playerObj, { merge: true });
-        } catch (err) {
-          console.warn("Presence heartbeat error:", err);
+      if (typeof msg.themeIndex === "number") {
+        state.themeIndex = msg.themeIndex % THEMES.length;
+      }
+      if (typeof msg.roundId === "number") {
+        state.roundId = msg.roundId;
+      }
+      if (Array.isArray(msg.matches)) {
+        state.matches = msg.matches;
+        // Trigger victory sounds if a match transitioned to winner
+        state.matches.forEach((m) => {
+          const prev = prevMatchesById.get(m.id);
+          if (prev && !prev.winner && m.winner && isMyMatch(m)) {
+            sfx.playMudSplash();
+            setTimeout(() => sfx.playVictoryFanfare(), 220);
+          }
+        });
+      }
+
+      renderUI();
+    }
+
+    function handleActMessage(act) {
+      if (!act || act.roundId !== state.roundId) return;
+      const match = state.matches.find((m) => m.id === act.matchId);
+      if (!match || match.winner) return;
+
+      const now = Date.now();
+      const side = act.side === 1 ? 1 : 2;
+      const dir = side === 1 ? -1 : 1;
+
+      // Prevent duplicate local application if we already applied our own action optimistically
+      if (act.actorId === state.myId) return;
+
+      if (act.type === "pull") {
+        const stunUntil = side === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
+        if (now < stunUntil) return;
+        const power = typeof act.power === "number" ? act.power : 5;
+        applyPullDelta(match, side, dir * power, false);
+      } else if (act.type === "bonus") {
+        const bIdx = (match.bonuses || []).findIndex((b) => b.id === act.bonusId);
+        if (bIdx === -1) return;
+        const bonus = match.bonuses[bIdx];
+        match.bonuses.splice(bIdx, 1);
+        applyBonusEffect(match, side, bonus, false);
+      }
+
+      // If Teacher received a student action, sync authoritative state
+      if (state.joined && state.isTeacher) {
+        publishTeacherState();
+      }
+    }
+
+    function applyPullDelta(match, side, delta, isLocal) {
+      const now = Date.now();
+      match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + delta));
+
+      const anim = state.pullAnim.get(match.id) || { p1: 0, p2: 0 };
+      if (side === 1) anim.p1 = now;
+      else anim.p2 = now;
+      state.pullAnim.set(match.id, anim);
+
+      spawnLocalBurst(match.id, side === 1 ? 0.24 : 0.76, 0.72, "dust");
+
+      if (isLocal || isMyMatch(match)) {
+        sfx.playRopeCreak();
+      }
+
+      if (match.pos <= -100 && !match.winner) {
+        match.winner = 1;
+        if (isMyMatch(match)) {
+          sfx.playMudSplash();
+          setTimeout(() => sfx.playVictoryFanfare(), 220);
+        }
+      } else if (match.pos >= 100 && !match.winner) {
+        match.winner = 2;
+        if (isMyMatch(match)) {
+          sfx.playMudSplash();
+          setTimeout(() => sfx.playVictoryFanfare(), 220);
         }
       }
     }
 
-    async function sendTeacherRoomHeartbeat() {
-      if (!state.isTeacher || !state.joined) return;
-      const teacherPulse = Math.random();
-      state.room.teacherActive = true;
-      state.room.teacherId = state.myId;
-      state.room.teacherName = state.myName;
-      state.room.teacherPulse = teacherPulse;
-      state.lastTeacherPulse = teacherPulse;
-      state.teacherSeenAt = Date.now();
+    function applyBonusEffect(match, side, bonus, isLocal) {
+      const now = Date.now();
+      const dir = side === 1 ? -1 : 1;
+      const playAudio = isLocal || isMyMatch(match);
 
-      if (firebaseReady && db) {
-        try {
-          await setDoc(
-            roomDocRef(),
-            {
-              teacherActive: true,
-              teacherId: state.myId,
-              teacherName: state.myName,
-              teacherPulse
-            },
-            { merge: true }
-          );
-        } catch (err) {
-          console.warn("Teacher room heartbeat error:", err);
-        }
+      spawnLocalBurst(match.id, bonus.x, bonus.y, bonus.type);
+
+      if (bonus.type === "acorn") {
+        applyPullDelta(match, side, dir * 14, false);
+        if (playAudio) sfx.playSparkle();
+      } else if (bonus.type === "berry") {
+        applyPullDelta(match, side, dir * 10, false);
+        if (playAudio) sfx.playSparkle();
+      } else if (bonus.type === "chili") {
+        const boost = state.boostAnim.get(match.id) || { p1: 0, p2: 0 };
+        if (side === 1) boost.p1 = now + 2000;
+        else boost.p2 = now + 2000;
+        state.boostAnim.set(match.id, boost);
+        applyPullDelta(match, side, dir * 22, false);
+        if (playAudio) sfx.playChiliSizzle();
+      } else if (bonus.type === "banana") {
+        if (side === 1) match.stun2 = now + 1500;
+        else match.stun1 = now + 1500;
+        if (playAudio) sfx.playBananaSlip();
       }
     }
 
-    function isPlayerOnline(id) {
-      const p = state.players.get(id);
-      if (!p || !p.active) return false;
-      const seen = state.localSeenAt.get(id) || 0;
-      return Date.now() - seen <= 22000;
+    /* =====================================================================
+       5. HEARTBEATS, EXPIRATION & SAFETY TIMERS
+       ===================================================================== */
+    // Student presence heartbeat every 2 seconds
+    setInterval(() => {
+      if (state.joined && !state.isTeacher) {
+        state.students.set(state.myId, {
+          id: state.myId,
+          name: state.myName,
+          lastSeen: Date.now()
+        });
+        publishStudentPresence(false);
+      }
+    }, 2000);
+
+    // Teacher state heartbeat every 1.5 seconds
+    setInterval(() => {
+      if (state.joined && state.isTeacher) {
+        state.teacherOnline = true;
+        state.teacherLastSeen = Date.now();
+        publishTeacherState(false);
+      }
+    }, 1500);
+
+    // Expire offline students (7s) & safety-lock if teacher silent (8s)
+    setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const [id, student] of state.students.entries()) {
+        if (id === state.myId && state.joined && !state.isTeacher) continue;
+        if (now - student.lastSeen > 7000) {
+          state.students.delete(id);
+          changed = true;
+        }
+      }
+      if (!state.isTeacher && state.teacherOnline && state.teacherLastSeen > 0 && now - state.teacherLastSeen > 8000) {
+        state.teacherOnline = false;
+        changed = true;
+      }
+      if (changed) renderUI();
+      else updateLockState();
+    }, 1000);
+
+    // Teacher authoritative bonus spawner (every 2.5 - 4 seconds, max 2 per active match)
+    function scheduleNextBonusSpawn() {
+      const delay = 2500 + Math.random() * 1500;
+      setTimeout(() => {
+        if (state.joined && state.isTeacher && state.matches.length > 0) {
+          let spawned = false;
+          const types = ["acorn", "berry", "chili", "banana"];
+          state.matches.forEach((m) => {
+            if (m.winner) return;
+            if (!Array.isArray(m.bonuses)) m.bonuses = [];
+            if (m.bonuses.length >= 2) return;
+            m.bonuses.push({
+              id: "b_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
+              type: types[Math.floor(Math.random() * types.length)],
+              x: 0.28 + Math.random() * 0.44,
+              y: 0.28 + Math.random() * 0.26
+            });
+            spawned = true;
+          });
+          if (spawned) publishTeacherState(false);
+        }
+        scheduleNextBonusSpawn();
+      }, delay);
+    }
+    scheduleNextBonusSpawn();
+
+    // Clean exit on tab close / reload
+    function handlePageUnload() {
+      if (!state.joined) return;
+      if (state.isTeacher) {
+        publishTeacherState(true);
+      } else {
+        publishStudentPresence(true);
+      }
+    }
+    window.addEventListener("beforeunload", handlePageUnload);
+    window.addEventListener("pagehide", handlePageUnload);
+
+    /* =====================================================================
+       6. LOGIN & TEACHER CONTROLS
+       ===================================================================== */
+    function isTeacherCurrentlyOnline() {
+      if (state.joined && state.isTeacher) return true;
+      return state.teacherOnline && (Date.now() - state.teacherLastSeen <= 8000);
     }
 
-    function isTeacherCurrentlyActive() {
-      if (state.isTeacher && state.joined) return true;
-      if (!state.room.teacherActive) return false;
-      return Date.now() - state.teacherSeenAt <= 22000;
+    function isMyMatch(match) {
+      if (!match) return false;
+      return (match.p1 && match.p1.id === state.myId) || (match.p2 && match.p2.id === state.myId);
     }
 
     function updateLockState() {
-      const teacherHere = isTeacherCurrentlyActive();
-      const locked = state.joined && !state.isTeacher && !teacherHere;
+      const locked = state.joined && !state.isTeacher && !isTeacherCurrentlyOnline();
       lockBadge.classList.toggle("visible", locked);
       lockVeil.classList.toggle("visible", locked);
       teacherControls.classList.toggle("visible", state.joined && state.isTeacher);
     }
 
-    // 4-second heartbeat loop
-    setInterval(() => {
-      updateLockState();
-      if (!state.joined) return;
-      sendMyHeartbeat(true);
-      if (state.isTeacher) {
-        sendTeacherRoomHeartbeat();
-      }
-    }, 4000);
-
-    // Graceful offline marking on tab close / reload
-    function handlePageExit() {
-      if (!state.joined) return;
-      if (firebaseReady && db) {
-        setDoc(playerDocRef(state.myId), { active: false, pulse: Math.random() }, { merge: true }).catch(() => {});
-        if (state.isTeacher) {
-          setDoc(roomDocRef(), { teacherActive: false, teacherPulse: Math.random() }, { merge: true }).catch(() => {});
-        }
-      }
-    }
-    window.addEventListener("beforeunload", handlePageExit);
-    window.addEventListener("pagehide", handlePageExit);
-
-    /* =====================================================================
-       5. INSTANT NON-BLOCKING LOGIN & TEACHER CONTROLS
-       ===================================================================== */
     entryForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const rawName = nameInput.value.trim();
       if (!rawName) return;
 
-      // Immediately unlock UI & Audio without waiting for network
+      // Instant login: hide modal, unlock Web Audio, update MQTT
       sfx.ensure();
+      sfx.playWoodClick();
+
       state.myName = rawName;
       state.isTeacher = rawName.toLowerCase() === "вчитель";
       state.joined = true;
       entryOverlay.classList.add("hidden");
 
-      sendMyHeartbeat(true);
       if (state.isTeacher) {
-        sendTeacherRoomHeartbeat();
+        state.teacherOnline = true;
+        state.teacherId = state.myId;
+        state.teacherLastSeen = Date.now();
+        // Reconnect with MQTT Last Will and Testament (LWT) for Teacher
+        connectMQTT(true);
+      } else {
+        state.students.set(state.myId, {
+          id: state.myId,
+          name: state.myName,
+          lastSeen: Date.now()
+        });
+        publishStudentPresence(false);
       }
+
       renderUI();
     });
 
-    function getOnlineStudents() {
-      const list = [];
-      for (const [id, p] of state.players.entries()) {
-        if (!p.isTeacher && isPlayerOnline(id)) list.push(p);
-      }
-      return list;
-    }
-
-    function getActiveDuels() {
-      const list = [];
-      for (const d of state.duels.values()) {
-        if (d.roundId === state.room.roundId) list.push(d);
-      }
-      list.sort((a, b) => (a.index || 0) - (b.index || 0));
-      return list;
-    }
-
-    function isMyDuel(duel) {
-      if (!duel) return false;
-      return duel.p1Id === state.myId || duel.p2Id === state.myId;
-    }
-
-    async function launchDuels(pairs, themeIndex) {
-      const newRoundId = (state.room.roundId || 0) + 1;
-      const newDuels = pairs.map(([p1, p2], index) => ({
-        id: `duel_${newRoundId}_${index}`,
-        roundId: newRoundId,
-        index,
-        p1Id: p1.id,
-        p1Name: p1.name,
-        p2Id: p2.id,
-        p2Name: p2.name,
+    function createMatchesFromPairs(pairs) {
+      state.roundId += 1;
+      state.matches = pairs.map(([p1, p2], idx) => ({
+        id: `m_${state.roundId}_${idx}`,
+        p1,
+        p2,
         pos: 0,
         winner: null,
-        bonus: null,
-        leftStunUntil: 0,
-        rightStunUntil: 0,
-        leftBoostUntil: 0,
-        rightBoostUntil: 0
+        stun1: 0,
+        stun2: 0,
+        bonuses: []
       }));
-
-      const oldIds = Array.from(state.duels.keys());
-      state.duels.clear();
-      newDuels.forEach((d) => state.duels.set(d.id, d));
-
-      const teacherPulse = Math.random();
-      const nextRoom = {
-        teacherActive: true,
-        teacherId: state.myId,
-        teacherName: state.myName,
-        teacherPulse,
-        status: newDuels.length > 0 ? "playing" : "lobby",
-        themeIndex: themeIndex % THEMES.length,
-        roundId: newRoundId
-      };
-      state.room = nextRoom;
-      state.lastTeacherPulse = teacherPulse;
-      state.teacherSeenAt = Date.now();
+      arenaVisuals.clear();
+      publishTeacherState(false);
       renderUI();
-
-      if (firebaseReady && db) {
-        try {
-          await Promise.all(oldIds.map((id) => deleteDoc(duelDocRef(id)).catch(() => {})));
-          await Promise.all(newDuels.map((d) => setDoc(duelDocRef(d.id), d)));
-          await setDoc(roomDocRef(), nextRoom, { merge: true });
-        } catch (err) {
-          console.warn("Launch duels error:", err);
-        }
-      }
     }
 
-    // 1. Shuffle & Pair (Fisher-Yates; odd student plays against Teacher)
+    // 1. Shuffle & Pair (odd student or solo student plays against "Вчитель")
     btnShuffle.addEventListener("click", () => {
       if (!state.isTeacher) return;
-      sfx.playPop();
-      const students = getOnlineStudents();
-      for (let i = students.length - 1; i > 0; i--) {
+      sfx.playWoodClick();
+      const list = Array.from(state.students.values()).map((s) => ({
+        id: s.id,
+        name: s.name,
+        isTeacher: false
+      }));
+
+      for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [students[i], students[j]] = [students[j], students[i]];
+        [list[i], list[j]] = [list[j], list[i]];
       }
+
       const pairs = [];
-      for (let i = 0; i < students.length; i += 2) {
-        if (i + 1 < students.length) {
-          pairs.push([students[i], students[i + 1]]);
+      for (let i = 0; i < list.length; i += 2) {
+        if (i + 1 < list.length) {
+          pairs.push([list[i], list[i + 1]]);
         } else {
-          pairs.push([students[i], { id: state.myId, name: state.myName }]);
+          pairs.push([list[i], { id: state.myId, name: "Вчитель", isTeacher: true }]);
         }
       }
-      launchDuels(pairs, state.room.themeIndex || 0);
+      createMatchesFromPairs(pairs);
     });
 
-    // 2. Replay (same pairs)
+    // 2. Rematch (same pairs, reset rope to 0)
     btnReplay.addEventListener("click", () => {
       if (!state.isTeacher) return;
-      sfx.playPop();
-      const current = getActiveDuels();
-      if (current.length === 0) {
+      sfx.playWoodClick();
+      if (state.matches.length === 0) {
         btnShuffle.click();
         return;
       }
-      const pairs = current.map((d) => [
-        { id: d.p1Id, name: d.p1Name },
-        { id: d.p2Id, name: d.p2Name }
-      ]);
-      launchDuels(pairs, state.room.themeIndex || 0);
+      const pairs = state.matches.map((m) => [m.p1, m.p2]);
+      createMatchesFromPairs(pairs);
     });
 
-    // 3. Next (cycle nature background theme & reset round)
-    btnNext.addEventListener("click", async () => {
+    // 3. Next (cycle background theme & reset round)
+    btnNext.addEventListener("click", () => {
       if (!state.isTeacher) return;
-      sfx.playPop();
-      const nextTheme = ((state.room.themeIndex || 0) + 1) % THEMES.length;
-      const current = getActiveDuels();
-      if (current.length > 0) {
-        const pairs = current.map((d) => [
-          { id: d.p1Id, name: d.p1Name },
-          { id: d.p2Id, name: d.p2Name }
-        ]);
-        launchDuels(pairs, nextTheme);
+      sfx.playWoodClick();
+      state.themeIndex = (state.themeIndex + 1) % THEMES.length;
+      if (state.matches.length > 0) {
+        const pairs = state.matches.map((m) => [m.p1, m.p2]);
+        createMatchesFromPairs(pairs);
       } else {
-        state.room.themeIndex = nextTheme;
-        if (firebaseReady && db) {
-          await setDoc(roomDocRef(), { themeIndex: nextTheme }, { merge: true }).catch(() => {});
-        }
+        publishTeacherState(false);
         renderUI();
       }
     });
 
-    // 4. Exit Teacher (immediately locks all students)
-    btnExit.addEventListener("click", async () => {
+    // 4. Exit Teacher (locks all students & returns to login)
+    btnExit.addEventListener("click", () => {
       if (!state.isTeacher) return;
-      sfx.playPop();
-      state.room.teacherActive = false;
-      state.lastTeacherPulse = null;
-      state.teacherSeenAt = 0;
-      if (firebaseReady && db) {
-        await setDoc(roomDocRef(), { teacherActive: false, teacherPulse: Math.random() }, { merge: true }).catch(() => {});
-      }
-      await sendMyHeartbeat(false);
+      sfx.playWoodClick();
+      state.teacherOnline = false;
+      state.matches = [];
+      state.roundId = 0;
+      publishTeacherState(true);
+
       state.joined = false;
       state.isTeacher = false;
       state.myName = "";
       nameInput.value = "";
       entryOverlay.classList.remove("hidden");
+      // Reconnect without Teacher LWT
+      connectMQTT(false);
       renderUI();
     });
 
@@ -1247,201 +1334,106 @@
       sfx.muted = !sfx.muted;
       iconSoundOn.style.display = sfx.muted ? "none" : "block";
       iconSoundOff.style.display = sfx.muted ? "block" : "none";
+      if (!sfx.muted) sfx.playWoodClick();
     });
 
     /* =====================================================================
-       6. ATOMIC BATCHED MULTIPLAYER PULLS & INTERACTIVE BONUSES
+       7. PLAYER INPUTS (TAP / CLICK / SPACEBAR WITH ANTI-HOLD)
        ===================================================================== */
-    // Teacher periodically spawns interactive bonuses above the mud puddle
-    setInterval(() => {
-      if (!state.joined || !state.isTeacher || state.room.status !== "playing") return;
+    function performLocalPull(match, side) {
       const now = Date.now();
-      for (const duel of getActiveDuels()) {
-        if (duel.winner) continue;
-        if (duel.bonus && duel.bonus.expiresAt > now) continue;
-        if (Math.random() > 0.72) continue;
+      const stunUntil = side === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
+      if (now < stunUntil) return;
+      if (now - state.lastPullAt < 95) return;
+      state.lastPullAt = now;
 
-        const types = ["acorn", "berry", "chili", "banana"];
-        const type = types[Math.floor(Math.random() * types.length)];
-        const bonus = {
-          id: `${now}_${Math.floor(Math.random() * 9999)}`,
-          type,
-          x: 0.28 + Math.random() * 0.44,
-          y: 0.30 + Math.random() * 0.26,
-          expiresAt: now + 5200
-        };
-        duel.bonus = bonus;
-        if (firebaseReady && db) {
-          updateDoc(duelDocRef(duel.id), { bonus }).catch(() => {});
-        }
-      }
-    }, 1800);
+      const power = 5;
+      const dir = side === 1 ? -1 : 1;
+      applyPullDelta(match, side, dir * power, true);
 
-    // Flush batched atomic increment(delta) every 100ms so concurrent clicks NEVER overwrite each other
-    setInterval(() => {
-      if (!firebaseReady || !db || state.pendingDeltas.size === 0) return;
+      publishJSON(TOPIC_ACT, {
+        roundId: state.roundId,
+        matchId: match.id,
+        side,
+        type: "pull",
+        power,
+        actorId: state.myId
+      });
 
-      for (const [duelId, delta] of Array.from(state.pendingDeltas.entries())) {
-        state.pendingDeltas.delete(duelId);
-        if (!delta) continue;
-        const duel = state.duels.get(duelId);
-        if (!duel || duel.winner) continue;
-
-        const updates = { pos: increment(delta) };
-        const projected = (duel.pos || 0) + delta;
-        if (projected <= -100) updates.winner = "left";
-        else if (projected >= 100) updates.winner = "right";
-
-        updateDoc(duelDocRef(duelId), updates).catch(() => {});
-      }
-    }, 100);
-
-    function queuePull(duel, side) {
-      const now = Date.now();
-      const myStun = side === "left" ? (duel.leftStunUntil || 0) : (duel.rightStunUntil || 0);
-      if (now < myStun) return;
-
-      const myBoost = side === "left" ? (duel.leftBoostUntil || 0) : (duel.rightBoostUntil || 0);
-      const strength = now < myBoost ? 8 : 5;
-      const delta = side === "left" ? -strength : strength;
-
-      // Instant local 60fps feedback
-      duel.pos = Math.max(-100, Math.min(100, (duel.pos || 0) + delta));
-      if (duel.pos <= -100 && !duel.winner) {
-        duel.winner = "left";
-        sfx.playMudSplash();
-        setTimeout(() => sfx.playVictoryFanfare(), 220);
-      } else if (duel.pos >= 100 && !duel.winner) {
-        duel.winner = "right";
-        sfx.playMudSplash();
-        setTimeout(() => sfx.playVictoryFanfare(), 220);
-      }
-
-      const anim = state.localPullAnim.get(duel.id) || { left: 0, right: 0 };
-      anim[side] = now;
-      state.localPullAnim.set(duel.id, anim);
-
-      state.pendingDeltas.set(duel.id, (state.pendingDeltas.get(duel.id) || 0) + delta);
-      sfx.playRopeCreak();
-      spawnLocalBurst(duel.id, side === "left" ? 0.24 : 0.76, 0.72, "dust");
-    }
-
-    function claimBonus(duel, side) {
-      const now = Date.now();
-      const b = duel.bonus;
-      if (!b || b.expiresAt <= now) return;
-
-      const type = b.type;
-      duel.bonus = null;
-
-      let delta = 0;
-      const updates = { bonus: null };
-
-      if (type === "acorn") {
-        delta = side === "left" ? -16 : 16;
-        sfx.playChime();
-      } else if (type === "berry") {
-        delta = side === "left" ? -10 : 10;
-        if (side === "left") {
-          duel.leftBoostUntil = now + 2200;
-          updates.leftBoostUntil = duel.leftBoostUntil;
-        } else {
-          duel.rightBoostUntil = now + 2200;
-          updates.rightBoostUntil = duel.rightBoostUntil;
-        }
-        sfx.playPop();
-      } else if (type === "chili") {
-        delta = side === "left" ? -24 : 24;
-        if (side === "left") {
-          duel.leftBoostUntil = now + 1800;
-          updates.leftBoostUntil = duel.leftBoostUntil;
-        } else {
-          duel.rightBoostUntil = now + 1800;
-          updates.rightBoostUntil = duel.rightBoostUntil;
-        }
-        sfx.playChili();
-      } else if (type === "banana") {
-        delta = side === "left" ? -6 : 6;
-        if (side === "left") {
-          duel.rightStunUntil = now + 1500;
-          updates.rightStunUntil = duel.rightStunUntil;
-        } else {
-          duel.leftStunUntil = now + 1500;
-          updates.leftStunUntil = duel.leftStunUntil;
-        }
-        sfx.playBananaSlip();
-      }
-
-      spawnLocalBurst(duel.id, b.x, b.y, type);
-
-      duel.pos = Math.max(-100, Math.min(100, (duel.pos || 0) + delta));
-      updates.pos = increment(delta);
-      if (duel.pos <= -100 && !duel.winner) {
-        duel.winner = "left";
-        updates.winner = "left";
-        sfx.playMudSplash();
-        setTimeout(() => sfx.playVictoryFanfare(), 220);
-      } else if (duel.pos >= 100 && !duel.winner) {
-        duel.winner = "right";
-        updates.winner = "right";
-        sfx.playMudSplash();
-        setTimeout(() => sfx.playVictoryFanfare(), 220);
-      }
-
-      if (firebaseReady && db) {
-        updateDoc(duelDocRef(duel.id), updates).catch(() => {});
+      if (state.isTeacher) {
+        publishTeacherState(false);
       }
     }
 
-    function handleArenaPointerDown(duel, canvas, clientX, clientY) {
-      if (!state.joined || !isMyDuel(duel) || duel.winner) return;
-      if (!state.isTeacher && !isTeacherCurrentlyActive()) return;
+    function performLocalBonusGrab(match, side, bonus) {
+      const idx = (match.bonuses || []).findIndex((b) => b.id === bonus.id);
+      if (idx === -1) return;
+      match.bonuses.splice(idx, 1);
+
+      applyBonusEffect(match, side, bonus, true);
+
+      publishJSON(TOPIC_ACT, {
+        roundId: state.roundId,
+        matchId: match.id,
+        side,
+        type: "bonus",
+        bonusId: bonus.id,
+        actorId: state.myId
+      });
+
+      if (state.isTeacher) {
+        publishTeacherState(false);
+      }
+    }
+
+    function handleArenaPointerDown(match, canvas, clientX, clientY) {
+      if (!state.joined || !isMyMatch(match) || match.winner) return;
+      if (!state.isTeacher && !isTeacherCurrentlyOnline()) return;
+
+      const side = match.p1.id === state.myId ? 1 : 2;
+      const now = Date.now();
+      const stunUntil = side === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
+      if (now < stunUntil) return;
 
       const rect = canvas.getBoundingClientRect();
       const nx = (clientX - rect.left) / rect.width;
       const ny = (clientY - rect.top) / rect.height;
-      const side = duel.p1Id === state.myId ? "left" : "right";
-      const now = Date.now();
 
-      const myStun = side === "left" ? (duel.leftStunUntil || 0) : (duel.rightStunUntil || 0);
-      if (now < myStun) return;
-
-      // Check clickable bonus hit
-      if (duel.bonus && duel.bonus.expiresAt > now) {
-        const dx = (nx - duel.bonus.x) * rect.width;
-        const dy = (ny - duel.bonus.y) * rect.height;
-        const hitR = Math.max(34, Math.min(rect.width, rect.height) * 0.13);
-        if (Math.hypot(dx, dy) <= hitR) {
-          claimBonus(duel, side);
-          return;
+      // Check bonus hit first
+      if (Array.isArray(match.bonuses)) {
+        const hitR = Math.max(36, Math.min(rect.width, rect.height) * 0.14);
+        for (const bonus of match.bonuses) {
+          const dx = (nx - bonus.x) * rect.width;
+          const dy = (ny - bonus.y) * rect.height;
+          if (Math.hypot(dx, dy) <= hitR) {
+            performLocalBonusGrab(match, side, bonus);
+            return;
+          }
         }
       }
 
-      if (now - state.lastPullLocal < 110) return;
-      state.lastPullLocal = now;
-      queuePull(duel, side);
+      performLocalPull(match, side);
     }
 
+    // Spacebar pulling (anti-hold: ignore e.repeat)
     window.addEventListener("keydown", (e) => {
       if (e.code !== "Space" || e.repeat) return;
-      if (!state.joined || (!state.isTeacher && !isTeacherCurrentlyActive())) return;
-      const myDuel = getActiveDuels().find((d) => isMyDuel(d) && !d.winner);
-      if (!myDuel) return;
+      if (!state.joined) return;
+      if (!state.isTeacher && !isTeacherCurrentlyOnline()) return;
+      const myMatch = state.matches.find((m) => isMyMatch(m) && !m.winner);
+      if (!myMatch) return;
       e.preventDefault();
-      const now = Date.now();
-      if (now - state.lastPullLocal < 110) return;
-      state.lastPullLocal = now;
-      const side = myDuel.p1Id === state.myId ? "left" : "right";
-      queuePull(myDuel, side);
+      const side = myMatch.p1.id === state.myId ? 1 : 2;
+      performLocalPull(myMatch, side);
     });
 
-    function spawnLocalBurst(duelId, nx, ny, kind) {
-      let vis = arenaVisuals.get(duelId);
+    function spawnLocalBurst(matchId, nx, ny, kind) {
+      let vis = arenaVisuals.get(matchId);
       if (!vis) {
         vis = { smoothPos: 0, fx: [], victorySpawned: false };
-        arenaVisuals.set(duelId, vis);
+        arenaVisuals.set(matchId, vis);
       }
-      const count = kind === "chili" || kind === "confetti" || kind === "melon" ? 18 : kind === "dust" ? 6 : 12;
+      const count = (kind === "chili" || kind === "confetti" || kind === "melon" || kind === "mud") ? 20 : kind === "dust" ? 6 : 12;
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = 0.05 + Math.random() * 0.16;
@@ -1460,34 +1452,40 @@
     }
 
     /* =====================================================================
-       7. ARENAS GRID & LOBBY STRIP RENDERING
+       8. ARENAS GRID & LOBBY STRIP RENDERING
        ===================================================================== */
-    let renderedDuelKey = "";
+    let renderedMatchKey = "";
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function renderUI() {
       updateLockState();
 
-      const activeDuels = getActiveDuels();
-      const inGame = state.room.status === "playing" && activeDuels.length > 0;
+      const inGame = isTeacherCurrentlyOnline() && state.matches.length > 0;
       const key = inGame
-        ? activeDuels.map((d) => `${d.id}:${d.p1Id}:${d.p2Id}`).join("|")
+        ? state.matches.map((m) => `${m.id}:${m.p1.id}:${m.p2.id}`).join("|")
         : "LOBBY";
 
-      if (key !== renderedDuelKey) {
-        renderedDuelKey = key;
+      if (key !== renderedMatchKey) {
+        renderedMatchKey = key;
         arenasGrid.innerHTML = "";
 
         if (inGame) {
-          const sorted = [...activeDuels].sort((a, b) => {
-            const aMine = isMyDuel(a) ? -1 : 0;
-            const bMine = isMyDuel(b) ? -1 : 0;
-            if (aMine !== bMine) return aMine - bMine;
-            return (a.index || 0) - (b.index || 0);
+          const sorted = [...state.matches].sort((a, b) => {
+            const aMine = isMyMatch(a) ? -1 : 0;
+            const bMine = isMyMatch(b) ? -1 : 0;
+            return aMine - bMine;
           });
 
           const count = sorted.length;
           let cols = 1;
-          if (count === 2) cols = 2;
+          if (count === 2) cols = window.innerWidth >= 820 ? 2 : 1;
           else if (count <= 4) cols = 2;
           else if (count <= 6) cols = 3;
           else cols = Math.ceil(Math.sqrt(count));
@@ -1496,16 +1494,16 @@
           arenasGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
           arenasGrid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
 
-          for (const duel of sorted) {
+          for (const match of sorted) {
             const card = document.createElement("div");
-            card.className = "arena-card" + (isMyDuel(duel) ? " my-arena" : "");
-            card.dataset.duelId = duel.id;
+            card.className = "arena-card" + (isMyMatch(match) ? " my-arena" : "");
+            card.dataset.matchId = match.id;
 
             const canvas = document.createElement("canvas");
             canvas.className = "arena-canvas";
 
             canvas.addEventListener("pointerdown", (ev) => {
-              const latest = state.duels.get(duel.id);
+              const latest = state.matches.find((m) => m.id === match.id);
               if (latest) handleArenaPointerDown(latest, canvas, ev.clientX, ev.clientY);
             });
 
@@ -1517,15 +1515,15 @@
 
       if (inGame) {
         const pairedIds = new Set();
-        activeDuels.forEach((d) => {
-          pairedIds.add(d.p1Id);
-          pairedIds.add(d.p2Id);
+        state.matches.forEach((m) => {
+          pairedIds.add(m.p1.id);
+          pairedIds.add(m.p2.id);
         });
-        const waiting = getOnlineStudents().filter((p) => !pairedIds.has(p.id));
+        const waiting = Array.from(state.students.values()).filter((s) => !pairedIds.has(s.id));
         if (waiting.length > 0) {
           lobbyStrip.classList.add("visible");
           lobbyStrip.innerHTML = waiting
-            .map((p) => `<span class="lobby-chip">${escapeHtml(p.name)}</span>`)
+            .map((s) => `<span class="lobby-chip">${escapeHtml(s.name)}</span>`)
             .join("");
         } else {
           lobbyStrip.classList.remove("visible");
@@ -1535,17 +1533,15 @@
       }
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    /* =====================================================================
+       9. 60FPS PROCEDURAL CANVAS ART (CLEAN PATHS, ZERO ARTIFACTS)
+       ===================================================================== */
+    function fillCircle(ctx, x, y, r) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    /* =====================================================================
-       8. 60FPS PROCEDURAL CANVAS ART & ANIMATION ENGINE
-       ===================================================================== */
     function drawNatureScene(ctx, w, h, theme, t) {
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
       sky.addColorStop(0, theme.skyTop);
@@ -1561,21 +1557,17 @@
       sunGrad.addColorStop(0.35, "rgba(255, 238, 165, 0.35)");
       sunGrad.addColorStop(1, "rgba(255, 238, 165, 0)");
       ctx.fillStyle = sunGrad;
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, h * 0.24, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, sunX, sunY, h * 0.24);
 
-      // Drifting clouds
+      // Drifting clouds (separate beginPath per circle to prevent triangle artifacts)
       ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
       for (let c = 0; c < 3; c++) {
         const cx = ((c * 0.36 + t * 0.012) % 1.2 - 0.1) * w;
         const cy = h * (0.14 + (c % 2) * 0.09);
-        const cr = Math.min(w, h) * 0.055;
-        ctx.beginPath();
-        ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-        ctx.arc(cx + cr * 0.9, cy - cr * 0.2, cr * 0.8, 0, Math.PI * 2);
-        ctx.arc(cx + cr * 1.6, cy + cr * 0.05, cr * 0.65, 0, Math.PI * 2);
-        ctx.fill();
+        const cr = Math.min(w, h) * 0.052;
+        fillCircle(ctx, cx, cy, cr);
+        fillCircle(ctx, cx + cr * 0.85, cy - cr * 0.2, cr * 0.82);
+        fillCircle(ctx, cx + cr * 1.6, cy + cr * 0.05, cr * 0.65);
       }
 
       // Rolling hills
@@ -1600,7 +1592,7 @@
         ctx.fill();
       }
 
-      // Swaying trees
+      // Swaying trees (separate beginPath per foliage puff — zero stray triangles)
       [0.08, 0.22, 0.78, 0.92].forEach((px, i) => {
         const tx = w * px;
         const ty = h * 0.58;
@@ -1616,13 +1608,11 @@
         ctx.quadraticCurveTo(tx + sway * 0.5, ty - trunkH * 0.5, tx + sway, ty - trunkH);
         ctx.stroke();
 
-        const crownR = Math.min(w, h) * 0.12 * scale;
+        const crownR = Math.min(w, h) * 0.115 * scale;
         ctx.fillStyle = theme.treeFoliage[i % theme.treeFoliage.length];
-        ctx.beginPath();
-        ctx.arc(tx + sway, ty - trunkH, crownR, 0, Math.PI * 2);
-        ctx.arc(tx + sway - crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75, 0, Math.PI * 2);
-        ctx.arc(tx + sway + crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75, 0, Math.PI * 2);
-        ctx.fill();
+        fillCircle(ctx, tx + sway, ty - trunkH, crownR);
+        fillCircle(ctx, tx + sway - crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75);
+        fillCircle(ctx, tx + sway + crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75);
       });
 
       // Foreground clearing
@@ -1647,9 +1637,7 @@
         ctx.translate(px + wobble, py);
         if (theme.particleType === "dandelion") {
           ctx.fillStyle = "rgba(255,255,245,0.75)";
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
-          ctx.fill();
+          fillCircle(ctx, 0, 0, p.size * 0.45);
         } else if (theme.particleType === "maple") {
           ctx.rotate(t * 1.4 + p.phase);
           ctx.fillStyle = theme.treeFoliage[p.colorIdx];
@@ -1661,6 +1649,8 @@
           ctx.fillStyle = p.colorIdx === 0 ? "#ffd954" : "#ff94b8";
           ctx.beginPath();
           ctx.ellipse(-3, 0, p.size * 0.7 * flap, p.size * 0.5, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
           ctx.ellipse(3, 0, p.size * 0.7 * flap, p.size * 0.5, 0.3, 0, Math.PI * 2);
           ctx.fill();
         } else {
@@ -1701,7 +1691,15 @@
     }
 
     function drawRaccoon(ctx, x, y, scale, facing, bandanaColor, opts) {
-      const { t = 0, straining = false, stunned = false, boosted = false, celebrating = false, splashed = false } = opts;
+      const {
+        t = 0,
+        straining = false,
+        stunned = false,
+        boosted = false,
+        celebrating = false,
+        splashed = false,
+        isTeacher = false
+      } = opts;
 
       ctx.save();
       ctx.translate(x, y);
@@ -1712,9 +1710,7 @@
         glow.addColorStop(0, "rgba(255, 120, 20, 0.78)");
         glow.addColorStop(1, "rgba(255, 60, 0, 0)");
         ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(0, -16, 56, 0, Math.PI * 2);
-        ctx.fill();
+        fillCircle(ctx, 0, -16, 56);
       }
 
       if (splashed) {
@@ -1728,7 +1724,7 @@
       } else if (straining) {
         ctx.rotate(-0.26 - Math.sin(t * 18) * 0.05);
       } else {
-        ctx.rotate(-0.08 + Math.sin(t * 3.5) * 0.03);
+        ctx.rotate(-0.06 + Math.sin(t * 3.5) * 0.03);
       }
 
       // Striped fluffy tail
@@ -1756,6 +1752,9 @@
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.roundRect(-14, 16, 12, 18, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
       ctx.roundRect(6, 16, 12, 18, 6);
       ctx.fill();
       ctx.stroke();
@@ -1779,14 +1778,15 @@
       ctx.fillStyle = "#7a7e85";
       ctx.beginPath();
       ctx.arc(-15, -16, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
       ctx.arc(14, -16, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#e8b5b5";
-      ctx.beginPath();
-      ctx.arc(-15, -16, 4.5, 0, Math.PI * 2);
-      ctx.arc(14, -16, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, -15, -16, 4.5);
+      fillCircle(ctx, 14, -16, 4.5);
 
       // Face
       ctx.fillStyle = "#959aa1";
@@ -1799,6 +1799,8 @@
       ctx.fillStyle = "#2c2f33";
       ctx.beginPath();
       ctx.ellipse(-6, -1, 9, 7, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
       ctx.ellipse(10, -1, 9, 7, 0.15, 0, Math.PI * 2);
       ctx.fill();
 
@@ -1826,15 +1828,11 @@
         ctx.stroke();
       } else {
         ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.arc(-6, -1, 4.2, 0, Math.PI * 2);
-        ctx.arc(10, -1, 4.2, 0, Math.PI * 2);
-        ctx.fill();
+        fillCircle(ctx, -6, -1, 4.2);
+        fillCircle(ctx, 10, -1, 4.2);
         ctx.fillStyle = "#111";
-        ctx.beginPath();
-        ctx.arc(-4.8, -1, 2.1, 0, Math.PI * 2);
-        ctx.arc(11.2, -1, 2.1, 0, Math.PI * 2);
-        ctx.fill();
+        fillCircle(ctx, -4.8, -1, 2.1);
+        fillCircle(ctx, 11.2, -1, 2.1);
       }
 
       // Snout
@@ -1847,12 +1845,23 @@
       ctx.ellipse(6, 4.5, 4.2, 3, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // Effort blush & sweat droplet when straining
       if ((straining || boosted) && !splashed) {
         ctx.fillStyle = "rgba(255, 100, 100, 0.58)";
+        fillCircle(ctx, -8, 8, 5);
+        fillCircle(ctx, 14, 8, 5);
+        ctx.fillStyle = "#8ce0ff";
         ctx.beginPath();
-        ctx.arc(-8, 8, 5, 0, Math.PI * 2);
-        ctx.arc(14, 8, 5, 0, Math.PI * 2);
+        ctx.ellipse(-18, -6 + ((t * 24) % 8), 3, 5, 0.3, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Mud spots on loser
+      if (splashed) {
+        ctx.fillStyle = "#5c3b1e";
+        fillCircle(ctx, -9, 6, 5);
+        fillCircle(ctx, 12, -8, 4);
+        fillCircle(ctx, 2, 10, 4.5);
       }
 
       // Bandana
@@ -1872,13 +1881,30 @@
       ctx.fill();
       ctx.stroke();
 
+      // Golden Crown for Teacher Raccoon
+      if (isTeacher) {
+        ctx.fillStyle = "#f7c93b";
+        ctx.strokeStyle = "#6e4604";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-13, -17);
+        ctx.lineTo(-16, -32);
+        ctx.lineTo(-6, -24);
+        ctx.lineTo(0, -35);
+        ctx.lineTo(6, -24);
+        ctx.lineTo(16, -32);
+        ctx.lineTo(13, -17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Dizzy stars when stunned by banana
       if (stunned && !splashed) {
         for (let i = 0; i < 3; i++) {
           const ang = t * 5 + (i * Math.PI * 2) / 3;
           ctx.fillStyle = "#ffe047";
-          ctx.beginPath();
-          ctx.arc(Math.cos(ang) * 20, -28 + Math.sin(ang) * 6, 4, 0, Math.PI * 2);
-          ctx.fill();
+          fillCircle(ctx, Math.cos(ang) * 20, -28 + Math.sin(ang) * 6, 4);
         }
       }
       ctx.restore();
@@ -1890,12 +1916,18 @@
       if (celebrating) {
         ctx.beginPath();
         ctx.arc(-14, -40, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
         ctx.arc(16, -40, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       } else {
         ctx.beginPath();
         ctx.arc(24, 2, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
         ctx.arc(14, 6, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
@@ -1962,9 +1994,7 @@
       grad.addColorStop(0, auraColor);
       grad.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
-      ctx.fill();
+      fillCircle(ctx, 0, 0, r * 1.45);
 
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = "#3a1f0b";
@@ -1983,12 +2013,12 @@
         ctx.stroke();
       } else if (type === "berry") {
         ctx.fillStyle = "#d92b6b";
-        ctx.beginPath();
-        ctx.arc(-5, 3, r * 0.42, 0, Math.PI * 2);
-        ctx.arc(5, 3, r * 0.42, 0, Math.PI * 2);
-        ctx.arc(0, -3, r * 0.44, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        [[-5, 3, 0.42], [5, 3, 0.42], [0, -3, 0.44]].forEach(([bx, by, br]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, r * br, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
         ctx.fillStyle = "#52b334";
         ctx.beginPath();
         ctx.ellipse(0, -r * 0.62, r * 0.4, r * 0.18, 0, 0, Math.PI * 2);
@@ -2022,7 +2052,7 @@
       ctx.restore();
     }
 
-    function renderDuelArena(canvas, duel, theme, t) {
+    function renderDuelArena(canvas, match, theme, t) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
@@ -2042,18 +2072,18 @@
 
       drawNatureScene(ctx, w, h, theme, t);
 
-      let vis = arenaVisuals.get(duel.id);
+      let vis = arenaVisuals.get(match.id);
       if (!vis) {
-        vis = { smoothPos: duel.pos || 0, fx: [], victorySpawned: false };
-        arenaVisuals.set(duel.id, vis);
+        vis = { smoothPos: match.pos || 0, fx: [], victorySpawned: false };
+        arenaVisuals.set(match.id, vis);
       }
-      vis.smoothPos += ((duel.pos || 0) - vis.smoothPos) * 0.24;
+      vis.smoothPos += ((match.pos || 0) - vis.smoothPos) * 0.25;
 
       const now = Date.now();
       const scale = Math.max(0.46, Math.min(1.12, Math.min(w / 520, h / 290)));
       const groundY = h * 0.72;
 
-      // Center rippling mud puddle
+      // Center bubbling mud puddle
       const puddleW = w * 0.24;
       const puddleH = h * 0.11;
       ctx.fillStyle = theme.mudColor;
@@ -2069,9 +2099,7 @@
         const bx = w * 0.5 + Math.sin(b * 2.1 + t * 0.7) * puddleW * 0.28;
         const by = groundY + 14 * scale + Math.cos(b * 1.8) * puddleH * 0.18;
         const br = (2.5 + ((t * 4 + b * 1.3) % 4)) * scale;
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fill();
+        fillCircle(ctx, bx, by, br);
       }
 
       // Goal flags
@@ -2095,10 +2123,10 @@
       const shiftX = (vis.smoothPos / 100) * (w * 0.26);
       const melonX = w * 0.5 + shiftX;
       const melonY = groundY - 12 * scale;
-      const leftX = duel.winner === "right" ? w * 0.5 - 12 * scale : w * 0.23 + shiftX * 0.48;
-      const rightX = duel.winner === "left" ? w * 0.5 + 12 * scale : w * 0.77 + shiftX * 0.48;
+      const leftX = match.winner === 2 ? w * 0.5 - 12 * scale : w * 0.23 + shiftX * 0.48;
+      const rightX = match.winner === 1 ? w * 0.5 + 12 * scale : w * 0.77 + shiftX * 0.48;
 
-      if (!duel.winner) {
+      if (!match.winner) {
         ctx.strokeStyle = "#6e471b";
         ctx.lineWidth = 10 * scale;
         ctx.lineCap = "round";
@@ -2113,53 +2141,59 @@
         ctx.setLineDash([]);
       }
 
-      if (duel.winner === "left") {
+      if (match.winner === 1) {
         drawWatermelon(ctx, leftX, groundY - 68 * scale - Math.abs(Math.sin(t * 7)) * 12, 26 * scale, Math.sin(t * 6) * 0.12);
-      } else if (duel.winner === "right") {
+      } else if (match.winner === 2) {
         drawWatermelon(ctx, rightX, groundY - 68 * scale - Math.abs(Math.sin(t * 7)) * 12, 26 * scale, Math.sin(t * 6) * 0.12);
       } else {
         drawWatermelon(ctx, melonX, melonY, 28 * scale, (vis.smoothPos / 100) * 0.35);
       }
 
-      const anim = state.localPullAnim.get(duel.id) || { left: 0, right: 0 };
+      const anim = state.pullAnim.get(match.id) || { p1: 0, p2: 0 };
+      const boost = state.boostAnim.get(match.id) || { p1: 0, p2: 0 };
 
       drawRaccoon(ctx, leftX, groundY - 8 * scale, scale, 1, "#d93829", {
         t,
-        straining: now - anim.left < 320,
-        stunned: now < (duel.leftStunUntil || 0),
-        boosted: now < (duel.leftBoostUntil || 0),
-        celebrating: duel.winner === "left",
-        splashed: duel.winner === "right"
+        straining: now - anim.p1 < 300,
+        stunned: now < (match.stun1 || 0),
+        boosted: now < boost.p1,
+        celebrating: match.winner === 1,
+        splashed: match.winner === 2,
+        isTeacher: Boolean(match.p1.isTeacher)
       });
 
       drawRaccoon(ctx, rightX, groundY - 8 * scale, scale, -1, "#2a75cf", {
         t,
-        straining: now - anim.right < 320,
-        stunned: now < (duel.rightStunUntil || 0),
-        boosted: now < (duel.rightBoostUntil || 0),
-        celebrating: duel.winner === "right",
-        splashed: duel.winner === "left"
+        straining: now - anim.p2 < 300,
+        stunned: now < (match.stun2 || 0),
+        boosted: now < boost.p2,
+        celebrating: match.winner === 2,
+        splashed: match.winner === 1,
+        isTeacher: Boolean(match.p2.isTeacher)
       });
 
-      // Player names directly under their raccoons
-      drawWoodenNameTag(ctx, leftX, groundY + 28 * scale, duel.p1Name, scale, "#962a1f");
-      drawWoodenNameTag(ctx, rightX, groundY + 28 * scale, duel.p2Name, scale, "#1e5694");
+      // Player wooden nameplates
+      drawWoodenNameTag(ctx, leftX, groundY + 28 * scale, match.p1.name, scale, "#962a1f");
+      drawWoodenNameTag(ctx, rightX, groundY + 28 * scale, match.p2.name, scale, "#1e5694");
 
-      if (duel.winner && !vis.victorySpawned) {
+      if (match.winner && !vis.victorySpawned) {
         vis.victorySpawned = true;
-        spawnLocalBurst(duel.id, 0.5, 0.72, "mud");
-        spawnLocalBurst(duel.id, duel.winner === "left" ? 0.25 : 0.75, 0.45, "melon");
-        spawnLocalBurst(duel.id, duel.winner === "left" ? 0.25 : 0.75, 0.45, "confetti");
-      } else if (!duel.winner) {
+        spawnLocalBurst(match.id, 0.5, 0.72, "mud");
+        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "melon");
+        spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "confetti");
+      } else if (!match.winner) {
         vis.victorySpawned = false;
       }
 
-      if (!duel.winner && duel.bonus && duel.bonus.expiresAt > now) {
+      // Draw active bonuses
+      if (!match.winner && Array.isArray(match.bonuses)) {
         const br = Math.max(16, Math.min(w, h) * 0.068);
-        drawBonus(ctx, duel.bonus.x * w, duel.bonus.y * h, duel.bonus.type, t, br);
+        match.bonuses.forEach((b) => {
+          drawBonus(ctx, b.x * w, b.y * h, b.type, t, br);
+        });
       }
 
-      // Render FX particles (mud droplets, juicy watermelon slices, leaf/petal confetti, dust)
+      // Render FX particles
       for (let i = vis.fx.length - 1; i >= 0; i--) {
         const p = vis.fx[i];
         p.x += p.vx * 0.03;
@@ -2177,7 +2211,6 @@
         ctx.rotate(p.rot);
 
         if (p.kind === "melon") {
-          // Juicy flying watermelon wedge
           const s = p.size * 1.4 * scale;
           ctx.fillStyle = "#2b7a24";
           ctx.beginPath();
@@ -2195,9 +2228,7 @@
             p.kind === "mud" ? "#5c3b1e" :
             p.kind === "confetti" ? (i % 2 === 0 ? "#ffd942" : "#ff6b8b") :
             "#d9e6b5";
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * scale, 0, Math.PI * 2);
-          ctx.fill();
+          fillCircle(ctx, 0, 0, p.size * scale);
         }
         ctx.restore();
       }
@@ -2216,30 +2247,29 @@
 
       bgCtx.save();
       bgCtx.scale(dpr, dpr);
-      const theme = THEMES[(state.room.themeIndex || 0) % THEMES.length];
+      const theme = THEMES[state.themeIndex % THEMES.length];
       drawNatureScene(bgCtx, w, h, theme, t);
 
-      const activeDuels = getActiveDuels();
-      const inGame = state.room.status === "playing" && activeDuels.length > 0;
-
+      const inGame = isTeacherCurrentlyOnline() && state.matches.length > 0;
       if (!inGame) {
-        const students = getOnlineStudents();
-        const count = students.length;
+        const list = Array.from(state.students.values());
+        const count = list.length;
         if (count > 0) {
           const cols = Math.min(count, 6);
           const rows = Math.ceil(count / cols);
-          students.forEach((student, idx) => {
+          list.forEach((student, idx) => {
             const col = idx % cols;
             const row = Math.floor(idx / cols);
             const spacingX = w / (cols + 1);
+            const bounce = Math.abs(Math.sin(t * 2.6 + idx * 1.1)) * 8;
             const x = spacingX * (col + 1);
-            const y = h * (0.64 + (row / Math.max(1, rows)) * 0.2);
+            const y = h * (0.64 + (row / Math.max(1, rows)) * 0.2) - bounce;
             const scale = Math.max(0.55, Math.min(0.95, w / 1100));
 
             drawRaccoon(bgCtx, x, y, scale, col % 2 === 0 ? 1 : -1, col % 2 === 0 ? "#d93829" : "#2a75cf", {
               t: t + idx * 0.7
             });
-            drawWoodenNameTag(bgCtx, x, y + 36 * scale, student.name, scale, "#6d3e1b");
+            drawWoodenNameTag(bgCtx, x, y + 36 * scale + bounce * 0.5, student.name, scale, "#6d3e1b");
           });
         }
       }
@@ -2249,17 +2279,17 @@
 
     function animate(nowMs) {
       const t = nowMs * 0.001;
-      const theme = THEMES[(state.room.themeIndex || 0) % THEMES.length];
+      const theme = THEMES[state.themeIndex % THEMES.length];
 
       renderWaitingClearing(t);
 
       const cards = arenasGrid.querySelectorAll(".arena-card");
       cards.forEach((card) => {
-        const duelId = card.dataset.duelId;
-        const duel = state.duels.get(duelId);
+        const matchId = card.dataset.matchId;
+        const match = state.matches.find((m) => m.id === matchId);
         const canvas = card.querySelector("canvas");
-        if (duel && canvas) {
-          renderDuelArena(canvas, duel, theme, t);
+        if (match && canvas) {
+          renderDuelArena(canvas, match, theme, t);
         }
       });
 
@@ -2267,7 +2297,7 @@
     }
 
     window.onload = function () {
-      initFirebase();
+      connectMQTT(false);
       requestAnimationFrame(animate);
     };
   </script>
