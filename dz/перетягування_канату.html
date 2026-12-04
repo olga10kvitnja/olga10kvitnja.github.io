@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Єноти і Кавун</title>
+  <style>
+    /* =====================================================================
+       BASE & FULLSCREEN WIDESCREEN LAYOUT (100vw x 100vh, NO SCROLL)
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+      background: #1b3b22;
+      color: #fff6e0;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fullscreen living background canvas behind lobby & entry */
+    #bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+    }
+
+    /* =====================================================================
+       ORGANIC WOODEN TEXTURES & CARVED UI TOKENS (NO WHITE RECTANGLES!)
+       ===================================================================== */
+    .wood-panel {
+      background:
+        repeating-linear-gradient(
+          92deg,
+          rgba(255, 220, 160, 0.04) 0px,
+          rgba(255, 220, 160, 0.04) 2px,
+          transparent 2px,
+          transparent 9px
+        ),
+        linear-gradient(180deg, #8b5428 0%, #6d3e1b 52%, #522d12 100%);
+      border: 4px solid #3a1f0b;
+      box-shadow:
+        inset 0 3px 0 rgba(255, 224, 170, 0.32),
+        inset 0 -4px 0 rgba(35, 16, 4, 0.55),
+        0 10px 28px rgba(15, 28, 12, 0.55);
+      border-radius: 22px;
+    }
+
+    .wood-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      border: 3px solid #3a1f0b;
+      border-radius: 16px;
+      padding: 10px 16px;
+      color: #fff5db;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+      background: linear-gradient(180deg, #b56d32 0%, #86491b 60%, #683611 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 232, 185, 0.45),
+        inset 0 -3px 0 rgba(40, 18, 4, 0.5),
+        0 5px 0 #3a1f0b,
+        0 8px 16px rgba(0, 0, 0, 0.38);
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+    }
+
+    .wood-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .wood-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow:
+        inset 0 2px 4px rgba(30, 14, 4, 0.5),
+        0 2px 0 #3a1f0b,
+        0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .wood-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .wood-btn.leaf-green {
+      background: linear-gradient(180deg, #5da832 0%, #3d7d1e 60%, #2b5c12 100%);
+      border-color: #1c3d0b;
+      box-shadow:
+        inset 0 2px 0 rgba(210, 255, 160, 0.45),
+        inset 0 -3px 0 rgba(18, 45, 8, 0.5),
+        0 5px 0 #1c3d0b,
+        0 8px 16px rgba(0, 0, 0, 0.38);
+    }
+
+    .wood-btn.berry-red {
+      background: linear-gradient(180deg, #cf4a3a 0%, #a32c1f 60%, #7d1d13 100%);
+      border-color: #4a1009;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 195, 180, 0.4),
+        inset 0 -3px 0 rgba(65, 10, 5, 0.5),
+        0 5px 0 #4a1009,
+        0 8px 16px rgba(0, 0, 0, 0.38);
+    }
+
+    .wood-btn.amber-gold {
+      background: linear-gradient(180deg, #e0a12b 0%, #b87614 60%, #8f5709 100%);
+      border-color: #4f2e03;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 244, 180, 0.5),
+        inset 0 -3px 0 rgba(70, 38, 2, 0.5),
+        0 5px 0 #4f2e03,
+        0 8px 16px rgba(0, 0, 0, 0.38);
+    }
+
+    .wood-input {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: 3px solid #3a1f0b;
+      background: linear-gradient(180deg, #43240d 0%, #593215 100%);
+      color: #fff6df;
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      box-shadow:
+        inset 0 4px 10px rgba(15, 7, 2, 0.65),
+        0 2px 0 rgba(255, 224, 165, 0.25);
+    }
+
+    .wood-input::placeholder {
+      color: rgba(255, 226, 175, 0.55);
+    }
+
+    .wood-input:focus {
+      border-color: #f2b749;
+      box-shadow:
+        inset 0 4px 10px rgba(15, 7, 2, 0.65),
+        0 0 0 3px rgba(242, 183, 73, 0.4);
+    }
+
+    /* =====================================================================
+       ENTRY PLAQUE OVERLAY
+       ===================================================================== */
+    #entry-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(20, 42, 18, 0.32), rgba(10, 22, 10, 0.68));
+      backdrop-filter: blur(2px);
+      transition: opacity 0.25s ease;
+    }
+
+    #entry-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .entry-plaque {
+      position: relative;
+      width: min(390px, 88vw);
+      padding: 28px 26px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    /* Decorative leafy corner accents */
+    .plaque-leaf-left, .plaque-leaf-right {
+      position: absolute;
+      top: -22px;
+      width: 56px;
+      height: 56px;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35));
+    }
+    .plaque-leaf-left { left: -16px; transform: rotate(-16deg); }
+    .plaque-leaf-right { right: -16px; transform: scaleX(-1) rotate(-16deg); }
+
+    /* =====================================================================
+       TOP FLOATING CONTROLS (TEACHER BAR + MUTE + LOCK)
+       ===================================================================== */
+    #top-bar {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    #top-bar > * {
+      pointer-events: auto;
+    }
+
+    #teacher-controls {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 20px;
+    }
+
+    #teacher-controls.visible {
+      display: flex;
+    }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border-radius: 14px;
+    }
+
+    .next-btn {
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 14px;
+      font-size: 16px;
+    }
+
+    /* Stylized wooden padlock when teacher is offline */
+    #lock-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      padding: 8px;
+      animation: gentleFloat 2.4s ease-in-out infinite;
+    }
+
+    #lock-badge.visible {
+      display: flex;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* =====================================================================
+       MAIN STAGE (ARENAS GRID OR WAITING CLEARING)
+       ===================================================================== */
+    #stage {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      padding: 68px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* Arenas responsive widescreen grid */
+    #arenas-grid {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: grid;
+      gap: 12px;
+      align-items: stretch;
+      justify-items: stretch;
+    }
+
+    .arena-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 5px solid #4a2810;
+      background: #2b5424;
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 224, 160, 0.25),
+        0 8px 22px rgba(10, 22, 10, 0.5);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .arena-card.my-arena {
+      border: 5px solid #f7c348;
+      box-shadow:
+        0 0 0 3px #6b3d0a,
+        0 0 26px rgba(255, 210, 70, 0.72),
+        0 10px 28px rgba(10, 22, 10, 0.55);
+    }
+
+    .arena-card.locked {
+      cursor: not-allowed;
+    }
+
+    .arena-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Carved wooden nameplates inside each arena */
+    .nameplate {
+      position: absolute;
+      top: 8px;
+      z-index: 5;
+      padding: 5px 14px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: clamp(12px, 1.3vw, 17px);
+      color: #fff6df;
+      text-shadow: 0 2px 3px rgba(30, 12, 2, 0.85);
+      border: 3px solid #3a1f0b;
+      pointer-events: none;
+      max-width: 42%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 226, 170, 0.38),
+        0 4px 10px rgba(0, 0, 0, 0.42);
+    }
+
+    .nameplate.left {
+      left: 10px;
+      background: linear-gradient(180deg, #b83d2e 0%, #7d2217 100%);
+      border-color: #47110a;
+    }
+
+    .nameplate.right {
+      right: 10px;
+      background: linear-gradient(180deg, #2d73b8 0%, #1a4a7a 100%);
+      border-color: #0d2a47;
+    }
+
+    /* Waiting lobby strip at bottom when playing (for late joiners) */
+    #lobby-strip {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 18px;
+      flex-shrink: 0;
+      max-height: 62px;
+      overflow: hidden;
+    }
+
+    #lobby-strip.visible {
+      display: flex;
+    }
+
+    .lobby-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #7e4b22 0%, #573114 100%);
+      border: 2px solid #3a1f0b;
+      color: #fff4d8;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.32);
+    }
+
+    /* Fullscreen lock veil when teacher is offline */
+    #lock-veil {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      background: rgba(15, 30, 14, 0.14);
+      pointer-events: auto;
+      cursor: not-allowed;
+    }
+
+    #lock-veil.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Living procedural nature canvas (used for entry & waiting clearing) -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Top Floating Bar: Lock Emblem (left), Teacher Controls (center), Mute Toggle (right) -->
+    <div id="top-bar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div id="lock-badge" class="wood-panel" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
+            <path d="M14 22V15C14 9.5 18.5 5 24 5C29.5 5 34 9.5 34 15V22" stroke="#f5c75d" stroke-width="5" stroke-linecap="round"/>
+            <rect x="9" y="21" width="30" height="22" rx="6" fill="#d99a2b" stroke="#3a1f0b" stroke-width="3.5"/>
+            <circle cx="24" cy="30" r="3.5" fill="#3a1f0b"/>
+            <path d="M24 33V38" stroke="#3a1f0b" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Teacher Control Bar -->
+      <div id="teacher-controls" class="wood-panel">
+        <button id="btn-shuffle" class="wood-btn leaf-green icon-btn" title="Перетасувати">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+        </button>
+
+        <button id="btn-replay" class="wood-btn amber-gold icon-btn" title="Ще раз">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <polyline points="3 3 3 8 8 8"></polyline>
+          </svg>
+        </button>
+
+        <button id="btn-next" class="wood-btn leaf-green next-btn" title="Далі">
+          <span>Далі</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+
+        <button id="btn-exit" class="wood-btn berry-red icon-btn" title="Вийти">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Mute Toggle -->
+      <button id="btn-mute" class="wood-btn icon-btn" title="Звук">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Main Stage -->
+    <div id="stage">
+      <div id="arenas-grid"></div>
+      <div id="lobby-strip" class="wood-panel"></div>
+    </div>
+
+    <!-- Input Lock Veil for Students when Teacher is Offline -->
+    <div id="lock-veil"></div>
+
+    <!-- Entry Name Plaque Overlay -->
+    <div id="entry-overlay">
+      <form id="entry-form" class="wood-panel entry-plaque" autocomplete="off">
+        <!-- Carved leafy corners -->
+        <svg class="plaque-leaf-left" viewBox="0 0 64 64" fill="none">
+          <path d="M8 54C10 26 28 10 56 8C54 34 38 52 8 54Z" fill="#5da832" stroke="#224510" stroke-width="4"/>
+          <path d="M12 50C24 38 36 26 50 14" stroke="#9fe35b" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <svg class="plaque-leaf-right" viewBox="0 0 64 64" fill="none">
+          <path d="M8 54C10 26 28 10 56 8C54 34 38 52 8 54Z" fill="#5da832" stroke="#224510" stroke-width="4"/>
+          <path d="M12 50C24 38 36 26 50 14" stroke="#9fe35b" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Cute Watermelon Emblem (SVG, no text) -->
+        <svg viewBox="0 0 120 74" width="106" height="66" fill="none" style="filter: drop-shadow(0 5px 6px rgba(0,0,0,0.4));">
+          <ellipse cx="60" cy="40" rx="50" ry="30" fill="#2c7a26" stroke="#184214" stroke-width="5"/>
+          <path d="M22 25C32 34 32 48 22 57" stroke="#5cc443" stroke-width="6" stroke-linecap="round"/>
+          <path d="M44 13C50 28 50 52 44 67" stroke="#5cc443" stroke-width="7" stroke-linecap="round"/>
+          <path d="M68 12C64 28 64 52 68 68" stroke="#5cc443" stroke-width="7" stroke-linecap="round"/>
+          <path d="M92 21C84 32 84 48 92 59" stroke="#5cc443" stroke-width="6" stroke-linecap="round"/>
+          <ellipse cx="46" cy="26" rx="14" ry="5" fill="rgba(255,255,255,0.28)" transform="rotate(-12 46 26)"/>
+          <path d="M58 10C58 4 64 2 69 5" stroke="#5c3a18" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+
+        <input
+          id="name-input"
+          class="wood-input"
+          type="text"
+          maxlength="18"
+          placeholder="Ім'я..."
+          required
+        />
+
+        <button type="submit" class="wood-btn leaf-green" style="width:100%; height:54px; border-radius:18px;">
+          <svg viewBox="0 0 28 28" width="28" height="28" fill="currentColor">
+            <path d="M8 5.5v17l14-8.5-14-8.5z"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, runTransaction
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* =====================================================================
+       1. SYNTHESIZED WEB AUDIO API SOUND ENGINE (NO EXTERNAL AUDIO FILES)
+       ===================================================================== */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      ensure() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      playRopeCreak() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(140 + Math.random() * 40, now);
+        osc.frequency.exponentialRampToValueAtTime(85, now + 0.09);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+      playPop() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      }
+      playChili() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Sizzling noise burst + rising whoosh
+        const bufferSize = ctx.sampleRate * 0.25;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(2800, now + 0.22);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        noise.connect(filter).connect(gain).connect(ctx.destination);
+        noise.start(now);
+      }
+      playBananaSlip() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.28);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.42);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      }
+      playMudSplash() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const bufferSize = ctx.sampleRate * 0.35;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(650, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + 0.32);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        noise.connect(filter).connect(gain).connect(ctx.destination);
+        noise.start(now);
+      }
+      playVictoryFanfare() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          const t = now + idx * 0.09;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    /* =====================================================================
+       2. PROCEDURAL NATURE THEMES (4 LIVING ENVIRONMENTS)
+       ===================================================================== */
+    const THEMES = [
+      {
+        name: "sunny-glade",
+        skyTop: "#63c6f2",
+        skyBottom: "#d8f5b8",
+        hillBack: "#60a846",
+        hillMid: "#4d9435",
+        groundTop: "#5db53b",
+        groundBottom: "#3a7d22",
+        treeTrunk: "#6e4423",
+        treeFoliage: ["#3d8f29", "#54ad34", "#2f731f"],
+        particleType: "dandelion",
+        mudColor: "#5c3b1e",
+        mudHighlight: "#825831"
+      },
+      {
+        name: "autumn-maple",
+        skyTop: "#f59d56",
+        skyBottom: "#ffe5a8",
+        hillBack: "#c46e2b",
+        hillMid: "#a6531e",
+        groundTop: "#c97b2c",
+        groundBottom: "#8f4e18",
+        treeTrunk: "#59351c",
+        treeFoliage: ["#d94e26", "#eb8a23", "#b8351c"],
+        particleType: "maple",
+        mudColor: "#543318",
+        mudHighlight: "#7a4d28"
+      },
+      {
+        name: "riverside-meadow",
+        skyTop: "#4faee8",
+        skyBottom: "#c5f0f7",
+        hillBack: "#489968",
+        hillMid: "#398255",
+        groundTop: "#4ea854",
+        groundBottom: "#2f7337",
+        treeTrunk: "#664328",
+        treeFoliage: ["#2c8549", "#42a35f", "#1f6636"],
+        particleType: "butterfly",
+        hasRiver: true,
+        mudColor: "#593b21",
+        mudHighlight: "#7d5736"
+      },
+      {
+        name: "blooming-orchard",
+        skyTop: "#7ac5f5",
+        skyBottom: "#ffe3ef",
+        hillBack: "#67b058",
+        hillMid: "#529944",
+        groundTop: "#68bd4d",
+        groundBottom: "#428a2e",
+        treeTrunk: "#6b442a",
+        treeFoliage: ["#f7a8c4", "#ffc2d8", "#e884a9"],
+        particleType: "petal",
+        mudColor: "#5c3d24",
+        mudHighlight: "#855b39"
+      }
+    ];
+
+    /* =====================================================================
+       3. GLOBAL APP STATE & FIREBASE SETUP
+       ===================================================================== */
+    const appId = typeof __app_id !== "undefined" ? __app_id : "raccoon-watermelon-duel";
+    const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+
+    const state = {
+      joined: false,
+      myName: "",
+      isTeacher: false,
+      players: new Map(), // uid -> { uid, name, isTeacher, online, lastSeen }
+      room: { phase: "lobby", themeIndex: 0, roundId: 0 },
+      duels: new Map(),   // duelId -> duel object
+      teacherOnline: false,
+      lastPullLocal: 0
+    };
+
+    // Per-arena visual FX & smooth interpolation state
+    const arenaVisuals = new Map();
+    const bgParticles = Array.from({ length: 28 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      speedX: 0.008 + Math.random() * 0.015,
+      speedY: 0.006 + Math.random() * 0.014,
+      size: 4 + Math.random() * 6,
+      phase: Math.random() * Math.PI * 2,
+      colorIdx: i % 3
+    }));
+
+    // DOM references
+    const bgCanvas = document.getElementById("bg-canvas");
+    const bgCtx = bgCanvas.getContext("2d");
+    const entryOverlay = document.getElementById("entry-overlay");
+    const entryForm = document.getElementById("entry-form");
+    const nameInput = document.getElementById("name-input");
+    const teacherControls = document.getElementById("teacher-controls");
+    const lockBadge = document.getElementById("lock-badge");
+    const lockVeil = document.getElementById("lock-veil");
+    const arenasGrid = document.getElementById("arenas-grid");
+    const lobbyStrip = document.getElementById("lobby-strip");
+    const btnShuffle = document.getElementById("btn-shuffle");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnNext = document.getElementById("btn-next");
+    const btnExit = document.getElementById("btn-exit");
+    const btnMute = document.getElementById("btn-mute");
+    const iconSoundOn = document.getElementById("icon-sound-on");
+    const iconSoundOff = document.getElementById("icon-sound-off");
+
+    // Firestore path helpers (Strict Rule 1: /artifacts/{appId}/public/data/{collection})
+    const playersCol = () => collection(db, "artifacts", appId, "public", "data", "players");
+    const playerDoc = (uid) => doc(db, "artifacts", appId, "public", "data", "players", uid);
+    const roomDoc = () => doc(db, "artifacts", appId, "public", "data", "room", "main");
+    const duelsCol = () => collection(db, "artifacts", appId, "public", "data", "duels");
+    const duelDoc = (id) => doc(db, "artifacts", appId, "public", "data", "duels", id);
+
+    /* =====================================================================
+       4. FIREBASE INITIALIZATION & AUTH (RULE 3: AUTH BEFORE QUERIES)
+       ===================================================================== */
+    async function initFirebase() {
+      if (!firebaseConfig) return;
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        subscribeRealtime();
+      } catch (err) {
+        console.error("Firebase init error:", err);
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!currentUser || !db) return;
+
+      // 1. Listen to all players
+      onSnapshot(
+        playersCol(),
+        (snap) => {
+          state.players.clear();
+          snap.forEach((d) => {
+            state.players.set(d.id, d.data());
+          });
+          evaluateTeacherPresence();
+          renderUI();
+        },
+        (err) => console.error("Players snapshot error:", err)
+      );
+
+      // 2. Listen to room state
+      onSnapshot(
+        roomDoc(),
+        (snap) => {
+          if (snap.exists()) {
+            state.room = snap.data();
+          } else {
+            state.room = { phase: "lobby", themeIndex: 0, roundId: 0 };
+          }
+          renderUI();
+        },
+        (err) => console.error("Room snapshot error:", err)
+      );
+
+      // 3. Listen to duels
+      onSnapshot(
+        duelsCol(),
+        (snap) => {
+          const nextMap = new Map();
+          snap.forEach((d) => {
+            const data = d.data();
+            const prev = state.duels.get(d.id);
+            // Trigger sound effects on duel events for participants
+            if (prev && isMyDuel(data)) {
+              if (!prev.winner && data.winner) {
+                sfx.playMudSplash();
+                setTimeout(() => sfx.playVictoryFanfare(), 220);
+              }
+              if ((data.leftStunUntil > prev.leftStunUntil) || (data.rightStunUntil > prev.rightStunUntil)) {
+                sfx.playBananaSlip();
+              }
+              if ((data.leftBoostUntil > prev.leftBoostUntil) || (data.rightBoostUntil > prev.rightBoostUntil)) {
+                sfx.playChili();
+              }
+            }
+            nextMap.set(d.id, data);
+          });
+          state.duels = nextMap;
+          renderUI();
+        },
+        (err) => console.error("Duels snapshot error:", err)
+      );
+    }
+
+    /* =====================================================================
+       5. PRESENCE & TEACHER LOCK LOGIC
+       ===================================================================== */
+    const PRESENCE_TIMEOUT_MS = 9000;
+
+    function isPlayerOnline(p) {
+      if (!p || !p.online) return false;
+      return Date.now() - (p.lastSeen || 0) <= PRESENCE_TIMEOUT_MS;
+    }
+
+    function evaluateTeacherPresence() {
+      let foundTeacher = false;
+      for (const p of state.players.values()) {
+        if (p.isTeacher && isPlayerOnline(p)) {
+          foundTeacher = true;
+          break;
+        }
+      }
+      state.teacherOnline = foundTeacher;
+    }
+
+    // Periodic presence check + heartbeat every 3 seconds
+    setInterval(async () => {
+      evaluateTeacherPresence();
+      updateLockState();
+
+      if (state.joined && currentUser && db) {
+        try {
+          await setDoc(
+            playerDoc(currentUser.uid),
+            {
+              uid: currentUser.uid,
+              name: state.myName,
+              isTeacher: state.isTeacher,
+              online: true,
+              lastSeen: Date.now()
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          console.error("Heartbeat error:", err);
+        }
+      }
+    }, 3000);
+
+    // Teacher periodically spawns glowing nature boosters inside active duels
+    setInterval(async () => {
+      if (!state.joined || !state.isTeacher || !currentUser || !db) return;
+      if (state.room.phase !== "playing") return;
+
+      const activeDuels = getActiveDuels();
+      const now = Date.now();
+      for (const duel of activeDuels) {
+        if (duel.winner) continue;
+        const currentBoosters = (duel.boosters || []).filter((b) => b.expiresAt > now);
+        if (currentBoosters.length < 3 && Math.random() < 0.78) {
+          const types = ["acorn", "berry", "berry", "chili", "banana"];
+          const type = types[Math.floor(Math.random() * types.length)];
+          // Spawn fairly on left or right half, avoiding extreme edges
+          const side = Math.random() < 0.5 ? "left" : "right";
+          const x = side === "left" ? 0.16 + Math.random() * 0.28 : 0.56 + Math.random() * 0.28;
+          const y = 0.28 + Math.random() * 0.34;
+          currentBoosters.push({
+            id: `${now}_${Math.floor(Math.random() * 9999)}`,
+            type,
+            x,
+            y,
+            spawnAt: now,
+            expiresAt: now + 5200
+          });
+          try {
+            await updateDoc(duelDoc(duel.id), { boosters: currentBoosters });
+          } catch (_) {}
+        }
+      }
+    }, 1800);
+
+    window.addEventListener("beforeunload", () => {
+      if (state.joined && currentUser && db) {
+        updateDoc(playerDoc(currentUser.uid), { online: false, lastSeen: 0 }).catch(() => {});
+      }
+    });
+
+    function updateLockState() {
+      const lockedForStudent = state.joined && !state.isTeacher && !state.teacherOnline;
+      lockBadge.classList.toggle("visible", lockedForStudent);
+      lockVeil.classList.toggle("visible", lockedForStudent);
+      teacherControls.classList.toggle("visible", state.joined && state.isTeacher);
+    }
+
+    /* =====================================================================
+       6. ENTRY & TEACHER ACTIONS (SHUFFLE, REPLAY, NEXT, EXIT)
+       ===================================================================== */
+    entryForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawName = nameInput.value.trim();
+      if (!rawName || !currentUser || !db) return;
+
+      sfx.ensure();
+      state.myName = rawName;
+      state.isTeacher = rawName.toLowerCase() === "вчитель";
+      state.joined = true;
+
+      entryOverlay.classList.add("hidden");
+
+      try {
+        await setDoc(playerDoc(currentUser.uid), {
+          uid: currentUser.uid,
+          name: state.myName,
+          isTeacher: state.isTeacher,
+          online: true,
+          lastSeen: Date.now()
+        });
+      } catch (err) {
+        console.error("Join error:", err);
+      }
+
+      evaluateTeacherPresence();
+      renderUI();
+    });
+
+    function getOnlineStudents() {
+      const list = [];
+      for (const p of state.players.values()) {
+        if (!p.isTeacher && isPlayerOnline(p)) list.push(p);
+      }
+      return list;
+    }
+
+    function getActiveDuels() {
+      const list = [];
+      for (const d of state.duels.values()) {
+        if (d.roundId === state.room.roundId) list.push(d);
+      }
+      list.sort((a, b) => (a.index || 0) - (b.index || 0));
+      return list;
+    }
+
+    function isMyDuel(duel) {
+      if (!currentUser || !duel) return false;
+      return duel.leftUid === currentUser.uid || duel.rightUid === currentUser.uid;
+    }
+
+    async function createDuelsFromPairs(pairs, nextThemeIndex) {
+      if (!currentUser || !db) return;
+      const newRoundId = (state.room.roundId || 0) + 1;
+      const now = Date.now();
+
+      // Remove old duels
+      const oldIds = Array.from(state.duels.keys());
+      await Promise.all(oldIds.map((id) => deleteDoc(duelDoc(id)).catch(() => {})));
+
+      // Write new duels
+      await Promise.all(
+        pairs.map(([left, right], index) => {
+          const id = `duel_${newRoundId}_${index}`;
+          return setDoc(duelDoc(id), {
+            id,
+            roundId: newRoundId,
+            index,
+            leftUid: left.uid,
+            leftName: left.name,
+            rightUid: right.uid,
+            rightName: right.name,
+            ropePos: 0,
+            winner: null,
+            leftStunUntil: 0,
+            rightStunUntil: 0,
+            leftBoostUntil: 0,
+            rightBoostUntil: 0,
+            leftPullAt: 0,
+            rightPullAt: 0,
+            boosters: [],
+            updatedAt: now
+          });
+        })
+      );
+
+      await setDoc(roomDoc(), {
+        phase: pairs.length > 0 ? "playing" : "lobby",
+        themeIndex: nextThemeIndex % THEMES.length,
+        roundId: newRoundId,
+        updatedAt: now
+      });
+    }
+
+    // 1. Shuffle & Pair
+    btnShuffle.addEventListener("click", async () => {
+      if (!state.isTeacher) return;
+      sfx.playPop();
+      const students = getOnlineStudents();
+      // Fisher-Yates shuffle
+      for (let i = students.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [students[i], students[j]] = [students[j], students[i]];
+      }
+
+      const pairs = [];
+      for (let i = 0; i < students.length; i += 2) {
+        if (i + 1 < students.length) {
+          pairs.push([students[i], students[i + 1]]);
+        } else {
+          // Odd number of students: last student plays against the Teacher!
+          pairs.push([
+            students[i],
+            { uid: currentUser.uid, name: state.myName }
+          ]);
+        }
+      }
+      await createDuelsFromPairs(pairs, state.room.themeIndex || 0);
+    });
+
+    // 2. Play Again (same pairs)
+    btnReplay.addEventListener("click", async () => {
+      if (!state.isTeacher) return;
+      sfx.playPop();
+      const current = getActiveDuels();
+      if (current.length === 0) {
+        btnShuffle.click();
+        return;
+      }
+      const pairs = current.map((d) => [
+        { uid: d.leftUid, name: d.leftName },
+        { uid: d.rightUid, name: d.rightName }
+      ]);
+      await createDuelsFromPairs(pairs, state.room.themeIndex || 0);
+    });
+
+    // 3. Next (cycle living background theme & reset duels immediately)
+    btnNext.addEventListener("click", async () => {
+      if (!state.isTeacher) return;
+      sfx.playPop();
+      const nextTheme = ((state.room.themeIndex || 0) + 1) % THEMES.length;
+      const current = getActiveDuels();
+      if (current.length > 0) {
+        const pairs = current.map((d) => [
+          { uid: d.leftUid, name: d.leftName },
+          { uid: d.rightUid, name: d.rightName }
+        ]);
+        await createDuelsFromPairs(pairs, nextTheme);
+      } else {
+        await setDoc(roomDoc(), {
+          phase: "lobby",
+          themeIndex: nextTheme,
+          roundId: state.room.roundId || 0,
+          updatedAt: Date.now()
+        });
+      }
+    });
+
+    // 4. Exit Teacher (immediately locks all students)
+    btnExit.addEventListener("click", async () => {
+      if (!state.isTeacher || !currentUser || !db) return;
+      sfx.playPop();
+      try {
+        await setDoc(
+          playerDoc(currentUser.uid),
+          { online: false, lastSeen: 0 },
+          { merge: true }
+        );
+      } catch (_) {}
+      state.joined = false;
+      state.isTeacher = false;
+      state.myName = "";
+      nameInput.value = "";
+      entryOverlay.classList.remove("hidden");
+      renderUI();
+    });
+
+    // Mute toggle
+    btnMute.addEventListener("click", () => {
+      sfx.muted = !sfx.muted;
+      iconSoundOn.style.display = sfx.muted ? "none" : "block";
+      iconSoundOff.style.display = sfx.muted ? "block" : "none";
+    });
+
+    /* =====================================================================
+       7. GAMEPLAY INPUTS (CONCURRENT-SAFE FIRESTORE TRANSACTIONS)
+       ===================================================================== */
+    async function applyDuelAction(duelId, side, boosterId = null) {
+      if (!currentUser || !db) return;
+      if (!state.isTeacher && !state.teacherOnline) return;
+
+      const now = Date.now();
+      try {
+        await runTransaction(db, async (tx) => {
+          const ref = duelDoc(duelId);
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const d = snap.data();
+          if (d.winner) return;
+
+          // Check if player is stunned
+          const myStun = side === "left" ? (d.leftStunUntil || 0) : (d.rightStunUntil || 0);
+          if (now < myStun) return;
+
+          let delta = 0;
+          const updates = { updatedAt: now };
+          let boosters = Array.isArray(d.boosters) ? [...d.boosters] : [];
+
+          if (boosterId) {
+            const idx = boosters.findIndex((b) => b.id === boosterId && b.expiresAt > now);
+            if (idx === -1) return; // Already grabbed by opponent
+            const b = boosters[idx];
+            boosters.splice(idx, 1);
+            updates.boosters = boosters;
+
+            if (b.type === "acorn") delta = 14;
+            else if (b.type === "berry") delta = 8;
+            else if (b.type === "chili") {
+              delta = 22;
+              if (side === "left") updates.leftBoostUntil = now + 1400;
+              else updates.rightBoostUntil = now + 1400;
+            } else if (b.type === "banana") {
+              delta = 6;
+              if (side === "left") updates.rightStunUntil = now + 1200;
+              else updates.leftStunUntil = now + 1200;
+            }
+          } else {
+            // Regular pull tap
+            delta = 4;
+          }
+
+          if (side === "left") updates.leftPullAt = now;
+          else updates.rightPullAt = now;
+
+          let nextPos = (d.ropePos || 0) + (side === "left" ? -delta : delta);
+          if (nextPos <= -100) {
+            nextPos = -100;
+            updates.winner = "left";
+          } else if (nextPos >= 100) {
+            nextPos = 100;
+            updates.winner = "right";
+          }
+          updates.ropePos = nextPos;
+          tx.update(ref, updates);
+        });
+      } catch (err) {
+        console.error("Duel action tx error:", err);
+      }
+    }
+
+    function handleArenaPointerDown(duel, canvas, clientX, clientY) {
+      if (!state.joined || !isMyDuel(duel)) return;
+      if (!state.isTeacher && !state.teacherOnline) return;
+      if (duel.winner) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const nx = (clientX - rect.left) / rect.width;
+      const ny = (clientY - rect.top) / rect.height;
+      const side = duel.leftUid === currentUser.uid ? "left" : "right";
+      const now = Date.now();
+
+      // Check stun
+      const myStun = side === "left" ? (duel.leftStunUntil || 0) : (duel.rightStunUntil || 0);
+      if (now < myStun) return;
+
+      // 1. Check if user tapped a glowing nature booster
+      const boosters = (duel.boosters || []).filter((b) => b.expiresAt > now);
+      for (const b of boosters) {
+        const dx = (nx - b.x) * rect.width;
+        const dy = (ny - b.y) * rect.height;
+        const hitRadius = Math.max(30, Math.min(rect.width, rect.height) * 0.11);
+        if (Math.hypot(dx, dy) <= hitRadius) {
+          if (b.type === "chili") sfx.playChili();
+          else if (b.type === "banana") sfx.playBananaSlip();
+          else sfx.playPop();
+          spawnLocalBurst(duel.id, b.x, b.y, b.type);
+          applyDuelAction(duel.id, side, b.id);
+          return;
+        }
+      }
+
+      // 2. Otherwise steady pull tap (220ms cooldown)
+      if (now - state.lastPullLocal < 220) return;
+      state.lastPullLocal = now;
+      sfx.playRopeCreak();
+      spawnLocalBurst(duel.id, side === "left" ? 0.24 : 0.76, 0.72, "dust");
+      applyDuelAction(duel.id, side, null);
+    }
+
+    function spawnLocalBurst(duelId, nx, ny, kind) {
+      let vis = arenaVisuals.get(duelId);
+      if (!vis) {
+        vis = { smoothRope: 0, fx: [], victorySpawned: false };
+        arenaVisuals.set(duelId, vis);
+      }
+      const count = kind === "chili" ? 14 : kind === "dust" ? 6 : 10;
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.04 + Math.random() * 0.14;
+        vis.fx.push({
+          x: nx,
+          y: ny,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 0.05,
+          life: 1,
+          kind,
+          size: 4 + Math.random() * 5
+        });
+      }
+    }
+
+    /* =====================================================================
+       8. DYNAMIC ARENAS GRID & LOBBY STRIP RENDERING
+       ===================================================================== */
+    let renderedDuelKey = "";
+
+    function renderUI() {
+      updateLockState();
+
+      const activeDuels = getActiveDuels();
+      const inGame = state.room.phase === "playing" && activeDuels.length > 0;
+
+      // Build key so we only rebuild DOM cards when duel list changes
+      const key = inGame
+        ? activeDuels.map((d) => `${d.id}:${d.leftUid}:${d.rightUid}`).join("|")
+        : "LOBBY";
+
+      if (key !== renderedDuelKey) {
+        renderedDuelKey = key;
+        arenasGrid.innerHTML = "";
+
+        if (inGame) {
+          // Sort so my own duel is first (top-left priority)
+          const sorted = [...activeDuels].sort((a, b) => {
+            const aMine = isMyDuel(a) ? -1 : 0;
+            const bMine = isMyDuel(b) ? -1 : 0;
+            if (aMine !== bMine) return aMine - bMine;
+            return (a.index || 0) - (b.index || 0);
+          });
+
+          // Responsive widescreen grid columns
+          const count = sorted.length;
+          let cols = 1;
+          if (count === 2) cols = 2;
+          else if (count <= 4) cols = 2;
+          else if (count <= 6) cols = 3;
+          else cols = Math.ceil(Math.sqrt(count));
+          const rows = Math.ceil(count / cols);
+
+          arenasGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+          arenasGrid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+
+          for (const duel of sorted) {
+            const card = document.createElement("div");
+            card.className = "arena-card" + (isMyDuel(duel) ? " my-arena" : "");
+            card.dataset.duelId = duel.id;
+
+            const leftTag = document.createElement("div");
+            leftTag.className = "nameplate left";
+            leftTag.textContent = duel.leftName;
+
+            const rightTag = document.createElement("div");
+            rightTag.className = "nameplate right";
+            rightTag.textContent = duel.rightName;
+
+            const canvas = document.createElement("canvas");
+            canvas.className = "arena-canvas";
+
+            canvas.addEventListener("pointerdown", (ev) => {
+              const latest = state.duels.get(duel.id);
+              if (latest) handleArenaPointerDown(latest, canvas, ev.clientX, ev.clientY);
+            });
+
+            card.appendChild(leftTag);
+            card.appendChild(rightTag);
+            card.appendChild(canvas);
+            arenasGrid.appendChild(card);
+          }
+        }
+      }
+
+      // Lobby strip for waiting / late-joining students when duels are active
+      if (inGame) {
+        const pairedUids = new Set();
+        activeDuels.forEach((d) => {
+          pairedUids.add(d.leftUid);
+          pairedUids.add(d.rightUid);
+        });
+        const waiting = getOnlineStudents().filter((p) => !pairedUids.has(p.uid));
+        if (waiting.length > 0) {
+          lobbyStrip.classList.add("visible");
+          lobbyStrip.innerHTML = waiting
+            .map((p) => `<span class="lobby-chip">${escapeHtml(p.name)}</span>`)
+            .join("");
+        } else {
+          lobbyStrip.classList.remove("visible");
+        }
+      } else {
+        lobbyStrip.classList.remove("visible");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* =====================================================================
+       9. 60FPS PROCEDURAL CANVAS ART & ANIMATION ENGINE
+       ===================================================================== */
+    function drawNatureScene(ctx, w, h, theme, t) {
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+      sky.addColorStop(0, theme.skyTop);
+      sky.addColorStop(1, theme.skyBottom);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Warm sun glow
+      const sunX = w * 0.82;
+      const sunY = h * 0.16;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.24);
+      sunGrad.addColorStop(0, "rgba(255, 252, 215, 0.92)");
+      sunGrad.addColorStop(0.35, "rgba(255, 238, 165, 0.35)");
+      sunGrad.addColorStop(1, "rgba(255, 238, 165, 0)");
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, h * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft rolling hills
+      ctx.fillStyle = theme.hillBack;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.62);
+      ctx.quadraticCurveTo(w * 0.25, h * 0.44, w * 0.52, h * 0.58);
+      ctx.quadraticCurveTo(w * 0.78, h * 0.42, w, h * 0.56);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Optional shimmering river for riverside theme
+      if (theme.hasRiver) {
+        ctx.fillStyle = "#4ec0e8";
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.61);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.56, w, h * 0.62);
+        ctx.lineTo(w, h * 0.69);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.63, 0, h * 0.68);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 6; i++) {
+          const rx = ((i * 0.19 + t * 0.03) % 1) * w;
+          const ry = h * (0.615 + (i % 2) * 0.028);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx + w * 0.05, ry);
+          ctx.stroke();
+        }
+      }
+
+      // Swaying trees along the clearing edge
+      const treePositions = [0.08, 0.22, 0.78, 0.92];
+      treePositions.forEach((px, i) => {
+        const tx = w * px;
+        const ty = h * 0.58;
+        const sway = Math.sin(t * 1.4 + i * 1.7) * (w * 0.008);
+        const scale = (i === 0 || i === 3) ? 1.05 : 0.82;
+        const trunkH = h * 0.22 * scale;
+
+        ctx.strokeStyle = theme.treeTrunk;
+        ctx.lineWidth = Math.max(6, w * 0.018 * scale);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + h * 0.04);
+        ctx.quadraticCurveTo(tx + sway * 0.5, ty - trunkH * 0.5, tx + sway, ty - trunkH);
+        ctx.stroke();
+
+        const crownR = Math.min(w, h) * 0.12 * scale;
+        ctx.fillStyle = theme.treeFoliage[i % theme.treeFoliage.length];
+        ctx.beginPath();
+        ctx.arc(tx + sway, ty - trunkH, crownR, 0, Math.PI * 2);
+        ctx.arc(tx + sway - crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75, 0, Math.PI * 2);
+        ctx.arc(tx + sway + crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Foreground lush clearing ground
+      const ground = ctx.createLinearGradient(0, h * 0.58, 0, h);
+      ground.addColorStop(0, theme.groundTop);
+      ground.addColorStop(1, theme.groundBottom);
+      ctx.fillStyle = ground;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.64);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.59, w, h * 0.64);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ambient floating particles (dandelions, maple leaves, butterflies, petals)
+      bgParticles.forEach((p) => {
+        const px = ((p.x + t * p.speedX) % 1.1 - 0.05) * w;
+        const py = ((p.y + t * p.speedY) % 0.85) * h;
+        const wobble = Math.sin(t * 2.5 + p.phase) * 8;
+        ctx.save();
+        ctx.translate(px + wobble, py);
+        if (theme.particleType === "dandelion") {
+          ctx.fillStyle = "rgba(255,255,245,0.75)";
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (theme.particleType === "maple") {
+          ctx.rotate(t * 1.4 + p.phase);
+          ctx.fillStyle = theme.treeFoliage[p.colorIdx];
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 0.9, p.size * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (theme.particleType === "butterfly") {
+          const flap = Math.abs(Math.sin(t * 9 + p.phase));
+          ctx.fillStyle = p.colorIdx === 0 ? "#ffd954" : "#ff94b8";
+          ctx.beginPath();
+          ctx.ellipse(-3, 0, p.size * 0.7 * flap, p.size * 0.5, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(3, 0, p.size * 0.7 * flap, p.size * 0.5, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.rotate(t * 1.8 + p.phase);
+          ctx.fillStyle = "rgba(255, 200, 222, 0.85)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 0.75, p.size * 0.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+    }
+
+    function drawRaccoon(ctx, x, y, scale, facing, bandanaColor, opts) {
+      const {
+        t = 0,
+        straining = false,
+        stunned = false,
+        boosted = false,
+        celebrating = false,
+        splashed = false
+      } = opts;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing * scale, scale);
+
+      // Fiery chili aura
+      if (boosted && !splashed) {
+        const glow = ctx.createRadialGradient(0, -16, 6, 0, -16, 56);
+        glow.addColorStop(0, "rgba(255, 120, 20, 0.75)");
+        glow.addColorStop(1, "rgba(255, 60, 0, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -16, 56, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Lean back when pulling, shake when stunned, bounce when celebrating, face-plant when splashed
+      if (splashed) {
+        ctx.translate(0, 20);
+        ctx.rotate(1.45);
+      } else if (celebrating) {
+        ctx.translate(0, -Math.abs(Math.sin(t * 7)) * 14);
+      } else if (stunned) {
+        ctx.translate(Math.sin(t * 32) * 5, 0);
+        ctx.rotate(-0.18 + Math.sin(t * 20) * 0.12);
+      } else if (straining) {
+        ctx.rotate(-0.26 - Math.sin(t * 18) * 0.05);
+      } else {
+        ctx.rotate(-0.08 + Math.sin(t * 3.5) * 0.03);
+      }
+
+      // Striped fluffy tail
+      ctx.save();
+      ctx.translate(-22, 10);
+      ctx.rotate(Math.sin(t * (straining ? 12 : 4)) * 0.28);
+      ctx.fillStyle = "#7a7e85";
+      ctx.strokeStyle = "#2b2d30";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(-18, -6, 22, 11, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Tail stripes
+      ctx.fillStyle = "#2f3136";
+      for (let s = -1; s <= 1; s++) {
+        ctx.beginPath();
+        ctx.ellipse(-18 + s * 10, -6 - s * 3, 4, 10, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Legs
+      ctx.fillStyle = "#5c6066";
+      ctx.strokeStyle = "#2b2d30";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-14, 16, 12, 18, 6);
+      ctx.roundRect(6, 16, 12, 18, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Plump body
+      ctx.fillStyle = "#8a8f96";
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 24, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Lighter belly
+      ctx.fillStyle = "#c4c8ce";
+      ctx.beginPath();
+      ctx.ellipse(5, 5, 13, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.save();
+      ctx.translate(2, -26);
+
+      // Ears
+      ctx.fillStyle = "#7a7e85";
+      ctx.beginPath();
+      ctx.arc(-15, -16, 9, 0, Math.PI * 2);
+      ctx.arc(14, -16, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e8b5b5";
+      ctx.beginPath();
+      ctx.arc(-15, -16, 4.5, 0, Math.PI * 2);
+      ctx.arc(14, -16, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Face base
+      ctx.fillStyle = "#959aa1";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 23, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bandit mask
+      ctx.fillStyle = "#2c2f33";
+      ctx.beginPath();
+      ctx.ellipse(-6, -1, 9, 7, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(10, -1, 9, 7, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes (blinking, squinting, or dizzy)
+      const blink = !straining && !stunned && Math.sin(t * 2.2) > 0.96;
+      if (stunned) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2.4;
+        [-6, 10].forEach((ex) => {
+          ctx.beginPath();
+          ctx.moveTo(ex - 3.5, -4);
+          ctx.lineTo(ex + 3.5, 2);
+          ctx.moveTo(ex + 3.5, -4);
+          ctx.lineTo(ex - 3.5, 2);
+          ctx.stroke();
+        });
+      } else if (blink || straining) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-10, -1);
+        ctx.lineTo(-2, -1);
+        ctx.moveTo(6, -1);
+        ctx.lineTo(14, -1);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(-6, -1, 4.2, 0, Math.PI * 2);
+        ctx.arc(10, -1, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#111";
+        ctx.beginPath();
+        ctx.arc(-4.8, -1, 2.1, 0, Math.PI * 2);
+        ctx.arc(11.2, -1, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Snout & nose
+      ctx.fillStyle = "#e3e6ea";
+      ctx.beginPath();
+      ctx.ellipse(4, 7, 10, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#222";
+      ctx.beginPath();
+      ctx.ellipse(6, 4.5, 4.2, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bulging cheeks + sweat drop when straining
+      if (straining && !splashed) {
+        ctx.fillStyle = "rgba(255, 110, 110, 0.55)";
+        ctx.beginPath();
+        ctx.arc(-8, 8, 5, 0, Math.PI * 2);
+        ctx.arc(14, 8, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sweat drop
+        ctx.fillStyle = "#78dcff";
+        ctx.beginPath();
+        ctx.arc(-19, -8 + (t * 24) % 10, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bandana headband + fluttering tails
+      ctx.fillStyle = bandanaColor;
+      ctx.strokeStyle = "#2b1610";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-21, -15, 42, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Fluttering bandana tails
+      const flutter = Math.sin(t * 10) * 4;
+      ctx.beginPath();
+      ctx.moveTo(-20, -12);
+      ctx.lineTo(-34, -18 + flutter);
+      ctx.lineTo(-30, -8 + flutter);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Spinning stars above head when stunned
+      if (stunned && !splashed) {
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 5 + (i * Math.PI * 2) / 3;
+          const sx = Math.cos(ang) * 20;
+          const sy = -28 + Math.sin(ang) * 6;
+          ctx.fillStyle = "#ffe047";
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Paws gripping rope (or raised high when celebrating)
+      ctx.fillStyle = "#484b52";
+      ctx.strokeStyle = "#222";
+      ctx.lineWidth = 2.5;
+      if (celebrating) {
+        ctx.beginPath();
+        ctx.arc(-14, -40, 7, 0, Math.PI * 2);
+        ctx.arc(16, -40, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(24, 2, 7.5, 0, Math.PI * 2);
+        ctx.arc(14, 6, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawWatermelon(ctx, x, y, r, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+
+      // Shadow
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.85, r * 0.9, r * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Melon body
+      ctx.fillStyle = "#267822";
+      ctx.strokeStyle = "#133b11";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.18, r * 0.88, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Stripes
+      ctx.strokeStyle = "#5ad145";
+      ctx.lineWidth = Math.max(3, r * 0.16);
+      ctx.lineCap = "round";
+      [-0.62, -0.2, 0.22, 0.62].forEach((offset) => {
+        ctx.beginPath();
+        ctx.moveTo(r * offset, -r * 0.68);
+        ctx.quadraticCurveTo(r * (offset * 1.25), 0, r * offset, r * 0.68);
+        ctx.stroke();
+      });
+
+      // Glossy highlight
+      ctx.fillStyle = "rgba(255,255,255,0.32)";
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.32, -r * 0.34, r * 0.38, r * 0.14, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rope knot band around melon
+      ctx.strokeStyle = "#d9a259";
+      ctx.lineWidth = Math.max(4, r * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.88);
+      ctx.lineTo(0, r * 0.88);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawBooster(ctx, x, y, type, t, r) {
+      ctx.save();
+      const bob = Math.sin(t * 5 + x) * 4;
+      ctx.translate(x, y + bob);
+
+      // Glowing aura
+      const auraColor =
+        type === "chili" ? "rgba(255, 85, 30, 0.55)" :
+        type === "banana" ? "rgba(255, 230, 50, 0.55)" :
+        type === "acorn" ? "rgba(255, 195, 45, 0.55)" :
+        "rgba(230, 65, 155, 0.55)";
+
+      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.45);
+      grad.addColorStop(0, auraColor);
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#3a1f0b";
+
+      if (type === "acorn") {
+        // Golden Acorn
+        ctx.fillStyle = "#f2b82e";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, r * 0.58, r * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#7a441a";
+        ctx.beginPath();
+        ctx.arc(0, -4, r * 0.62, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (type === "berry") {
+        // Juicy Berry
+        ctx.fillStyle = "#d92b6b";
+        ctx.beginPath();
+        ctx.arc(-5, 3, r * 0.42, 0, Math.PI * 2);
+        ctx.arc(5, 3, r * 0.42, 0, Math.PI * 2);
+        ctx.arc(0, -3, r * 0.44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#52b334";
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.62, r * 0.4, r * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === "chili") {
+        // Red Chili Pepper
+        ctx.fillStyle = "#e82c1e";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.6, -r * 0.3);
+        ctx.quadraticCurveTo(0, r * 0.9, r * 0.75, -r * 0.15);
+        ctx.quadraticCurveTo(0, r * 0.2, -r * 0.6, -r * 0.3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#3c8c26";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.58, -r * 0.3);
+        ctx.lineTo(-r * 0.8, -r * 0.62);
+        ctx.stroke();
+      } else if (type === "banana") {
+        // Slippery Banana Peel
+        ctx.fillStyle = "#ffe033";
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.65);
+        ctx.quadraticCurveTo(-r * 0.75, r * 0.1, -r * 0.85, r * 0.55);
+        ctx.quadraticCurveTo(-r * 0.2, r * 0.25, 0, r * 0.55);
+        ctx.quadraticCurveTo(r * 0.2, r * 0.25, r * 0.85, r * 0.55);
+        ctx.quadraticCurveTo(r * 0.75, r * 0.1, 0, -r * 0.65);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function renderDuelArena(canvas, duel, theme, t) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const w = rect.width;
+      const h = rect.height;
+
+      // 1. Living background
+      drawNatureScene(ctx, w, h, theme, t);
+
+      // Smooth rope interpolation
+      let vis = arenaVisuals.get(duel.id);
+      if (!vis) {
+        vis = { smoothRope: duel.ropePos || 0, fx: [], victorySpawned: false };
+        arenaVisuals.set(duel.id, vis);
+      }
+      vis.smoothRope += ((duel.ropePos || 0) - vis.smoothRope) * 0.22;
+
+      const now = Date.now();
+      const scale = Math.max(0.48, Math.min(1.15, Math.min(w / 520, h / 280)));
+      const groundY = h * 0.76;
+
+      // 2. Center bubbly mud puddle
+      const puddleW = w * 0.24;
+      const puddleH = h * 0.11;
+      ctx.fillStyle = theme.mudColor;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, groundY + 14 * scale, puddleW * 0.5, puddleH * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#36200d";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Animated mud bubbles
+      ctx.fillStyle = theme.mudHighlight;
+      for (let b = 0; b < 4; b++) {
+        const bx = w * 0.5 + Math.sin(b * 2.1 + t * 0.7) * puddleW * 0.28;
+        const by = groundY + 14 * scale + Math.cos(b * 1.8) * puddleH * 0.18;
+        const br = (2.5 + ((t * 4 + b * 1.3) % 4)) * scale;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Left & Right wooden goal flags
+      [0.14, 0.86].forEach((fx, idx) => {
+        const px = w * fx;
+        ctx.strokeStyle = "#593416";
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(px, groundY + 16 * scale);
+        ctx.lineTo(px, groundY - 46 * scale);
+        ctx.stroke();
+
+        ctx.fillStyle = idx === 0 ? "#d93d2e" : "#2e7dd1";
+        ctx.beginPath();
+        ctx.moveTo(px, groundY - 46 * scale);
+        ctx.lineTo(px + (idx === 0 ? -24 : 24) * scale, groundY - 36 * scale);
+        ctx.lineTo(px, groundY - 26 * scale);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Positions based on smoothRope (-100 to +100)
+      const shiftX = (vis.smoothRope / 100) * (w * 0.26);
+      const melonX = w * 0.5 + shiftX;
+      const melonY = groundY - 12 * scale;
+      const leftX = duel.winner === "right" ? w * 0.5 - 12 * scale : w * 0.23 + shiftX * 0.48;
+      const rightX = duel.winner === "left" ? w * 0.5 + 12 * scale : w * 0.77 + shiftX * 0.48;
+
+      // 4. Thick braided tug-of-war rope
+      if (!duel.winner) {
+        ctx.strokeStyle = "#6e471b";
+        ctx.lineWidth = 10 * scale;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(leftX + 18 * scale, groundY - 6 * scale);
+        ctx.quadraticCurveTo(melonX, groundY + 2 * scale, rightX - 18 * scale, groundY - 6 * scale);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#e0b065";
+        ctx.lineWidth = 5 * scale;
+        ctx.setLineDash([10 * scale, 6 * scale]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 5. Giant Striped Watermelon
+      if (duel.winner === "left") {
+        drawWatermelon(ctx, leftX, groundY - 68 * scale - Math.abs(Math.sin(t * 7)) * 12, 26 * scale, Math.sin(t * 6) * 0.12);
+      } else if (duel.winner === "right") {
+        drawWatermelon(ctx, rightX, groundY - 68 * scale - Math.abs(Math.sin(t * 7)) * 12, 26 * scale, Math.sin(t * 6) * 0.12);
+      } else {
+        drawWatermelon(ctx, melonX, melonY, 28 * scale, (vis.smoothRope / 100) * 0.35);
+      }
+
+      // 6. Raccoons
+      const leftPulling = now - (duel.leftPullAt || 0) < 350;
+      const rightPulling = now - (duel.rightPullAt || 0) < 350;
+      const leftStunned = now < (duel.leftStunUntil || 0);
+      const rightStunned = now < (duel.rightStunUntil || 0);
+      const leftBoosted = now < (duel.leftBoostUntil || 0);
+      const rightBoosted = now < (duel.rightBoostUntil || 0);
+
+      drawRaccoon(ctx, leftX, groundY - 8 * scale, scale, 1, "#d93829", {
+        t,
+        straining: leftPulling,
+        stunned: leftStunned,
+        boosted: leftBoosted,
+        celebrating: duel.winner === "left",
+        splashed: duel.winner === "right"
+      });
+
+      drawRaccoon(ctx, rightX, groundY - 8 * scale, scale, -1, "#2a75cf", {
+        t,
+        straining: rightPulling,
+        stunned: rightStunned,
+        boosted: rightBoosted,
+        celebrating: duel.winner === "right",
+        splashed: duel.winner === "left"
+      });
+
+      // Spawn victory confetti & mud splash once
+      if (duel.winner && !vis.victorySpawned) {
+        vis.victorySpawned = true;
+        spawnLocalBurst(duel.id, 0.5, 0.76, "mud");
+        spawnLocalBurst(duel.id, duel.winner === "left" ? 0.25 : 0.75, 0.45, "confetti");
+      } else if (!duel.winner) {
+        vis.victorySpawned = false;
+      }
+
+      // 7. Interactive Glowing Nature Boosters
+      if (!duel.winner) {
+        const boosters = (duel.boosters || []).filter((b) => b.expiresAt > now);
+        const br = Math.max(16, Math.min(w, h) * 0.068);
+        boosters.forEach((b) => {
+          drawBooster(ctx, b.x * w, b.y * h, b.type, t, br);
+        });
+      }
+
+      // 8. Particle FX (dust, chili sparks, mud droplets, confetti)
+      for (let i = vis.fx.length - 1; i >= 0; i--) {
+        const p = vis.fx[i];
+        p.x += p.vx * 0.03;
+        p.y += p.vy * 0.03;
+        p.vy += 0.008;
+        p.life -= 0.025;
+        if (p.life <= 0) {
+          vis.fx.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle =
+          p.kind === "chili" ? "#ff661a" :
+          p.kind === "mud" ? "#5c3b1e" :
+          p.kind === "confetti" ? (i % 2 === 0 ? "#ffd942" : "#ff6b8b") :
+          "#d9e6b5";
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, p.size * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+    }
+
+    function renderWaitingClearing(t) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (bgCanvas.width !== Math.round(w * dpr) || bgCanvas.height !== Math.round(h * dpr)) {
+        bgCanvas.width = Math.round(w * dpr);
+        bgCanvas.height = Math.round(h * dpr);
+      }
+
+      bgCtx.save();
+      bgCtx.scale(dpr, dpr);
+      const theme = THEMES[(state.room.themeIndex || 0) % THEMES.length];
+      drawNatureScene(bgCtx, w, h, theme, t);
+
+      // If in lobby phase, draw all online waiting students as animated raccoons in the clearing
+      const activeDuels = getActiveDuels();
+      const inGame = state.room.phase === "playing" && activeDuels.length > 0;
+
+      if (!inGame) {
+        const students = getOnlineStudents();
+        const count = students.length;
+        if (count > 0) {
+          const cols = Math.min(count, 6);
+          const rows = Math.ceil(count / cols);
+          students.forEach((student, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const spacingX = w / (cols + 1);
+            const x = spacingX * (col + 1);
+            const y = h * (0.68 + (row / Math.max(1, rows)) * 0.2);
+            const scale = Math.max(0.55, Math.min(0.95, w / 1100));
+
+            drawRaccoon(bgCtx, x, y, scale, col % 2 === 0 ? 1 : -1, col % 2 === 0 ? "#d93829" : "#2a75cf", {
+              t: t + idx * 0.7,
+              celebrating: false
+            });
+
+            // Carved wooden nameplate above waiting raccoon
+            bgCtx.font = `800 ${Math.round(14 * scale + 3)}px "Trebuchet MS", sans-serif`;
+            const textW = bgCtx.measureText(student.name).width;
+            const padX = 12;
+            const boxW = textW + padX * 2;
+            const boxH = 26;
+            const bx = x - boxW / 2;
+            const by = y - 76 * scale;
+
+            bgCtx.fillStyle = "#6d3e1b";
+            bgCtx.strokeStyle = "#3a1f0b";
+            bgCtx.lineWidth = 3;
+            bgCtx.beginPath();
+            bgCtx.roundRect(bx, by, boxW, boxH, 10);
+            bgCtx.fill();
+            bgCtx.stroke();
+
+            bgCtx.fillStyle = "#fff6df";
+            bgCtx.textAlign = "center";
+            bgCtx.textBaseline = "middle";
+            bgCtx.fillText(student.name, x, by + boxH / 2 + 1);
+          });
+        }
+      }
+
+      bgCtx.restore();
+    }
+
+    /* =====================================================================
+       10. MAIN 60FPS ANIMATION LOOP
+       ===================================================================== */
+    function animate(nowMs) {
+      const t = nowMs * 0.001;
+      const theme = THEMES[(state.room.themeIndex || 0) % THEMES.length];
+
+      renderWaitingClearing(t);
+
+      // Render every active duel arena canvas
+      const cards = arenasGrid.querySelectorAll(".arena-card");
+      cards.forEach((card) => {
+        const duelId = card.dataset.duelId;
+        const duel = state.duels.get(duelId);
+        const canvas = card.querySelector("canvas");
+        if (duel && canvas) {
+          renderDuelArena(canvas, duel, theme, t);
+        }
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      initFirebase();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
