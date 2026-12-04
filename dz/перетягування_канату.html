@@ -532,6 +532,7 @@
         this.ctx = null;
         this.muted = false;
       }
+
       ensure() {
         if (this.muted) return null;
         try {
@@ -547,6 +548,7 @@
           return null;
         }
       }
+
       playWoodClick() {
         try {
           const ctx = this.ensure();
@@ -564,6 +566,7 @@
           osc.stop(now + 0.065);
         } catch (_) {}
       }
+
       playRopeCreak() {
         try {
           const ctx = this.ensure();
@@ -581,91 +584,55 @@
           osc.stop(now + 0.1);
         } catch (_) {}
       }
-      playBoing() {
-        try {
-          const ctx = this.ensure();
-          if (!ctx) return;
-          const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.exponentialRampToValueAtTime(580, now + 0.12);
-          osc.frequency.exponentialRampToValueAtTime(340, now + 0.22);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-          osc.connect(gain).connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.25);
-        } catch (_) {}
-      }
-      playChiliSizzle() {
-        try {
-          const ctx = this.ensure();
-          if (!ctx) return;
-          const now = ctx.currentTime;
-          const bufferSize = Math.floor(ctx.sampleRate * 0.26);
-          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-          }
-          const noise = ctx.createBufferSource();
-          noise.buffer = buffer;
-          const filter = ctx.createBiquadFilter();
-          filter.type = "bandpass";
-          filter.frequency.setValueAtTime(950, now);
-          filter.frequency.exponentialRampToValueAtTime(3000, now + 0.24);
-          const gain = ctx.createGain();
-          gain.gain.setValueAtTime(0.24, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-          noise.connect(filter).connect(gain).connect(ctx.destination);
-          noise.start(now);
-        } catch (_) {}
-      }
-      playBananaSlip() {
-        try {
-          const ctx = this.ensure();
-          if (!ctx) return;
-          const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(940, now);
-          osc.frequency.exponentialRampToValueAtTime(240, now + 0.17);
-          osc.frequency.exponentialRampToValueAtTime(650, now + 0.27);
-          osc.frequency.exponentialRampToValueAtTime(175, now + 0.42);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-          osc.connect(gain).connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.45);
-        } catch (_) {}
-      }
+
       playMudSplash() {
         try {
           const ctx = this.ensure();
           if (!ctx) return;
           const now = ctx.currentTime;
-          const bufferSize = Math.floor(ctx.sampleRate * 0.36);
+          const bufferSize = Math.floor(ctx.sampleRate * 0.28);
           const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
           const data = buffer.getChannelData(0);
           for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.11));
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
           }
           const noise = ctx.createBufferSource();
           noise.buffer = buffer;
+
           const filter = ctx.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.frequency.setValueAtTime(680, now);
-          filter.frequency.exponentialRampToValueAtTime(160, now + 0.34);
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(620, now);
+          filter.frequency.exponentialRampToValueAtTime(180, now + 0.25);
+
           const gain = ctx.createGain();
-          gain.gain.setValueAtTime(0.32, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
           noise.connect(filter).connect(gain).connect(ctx.destination);
           noise.start(now);
         } catch (_) {}
       }
+
+      playShuffle() {
+        try {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [260, 330, 392, 523].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const t = now + idx * 0.055;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.12, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.13);
+          });
+        } catch (_) {}
+      }
+
       playVictoryFanfare() {
         try {
           const ctx = this.ensure();
@@ -676,13 +643,14 @@
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = "triangle";
-            const t = now + idx * 0.085;
+            const t = now + idx * 0.11;
+            const dur = idx === notes.length - 1 ? 0.36 : 0.14;
             osc.frequency.setValueAtTime(freq, t);
-            gain.gain.setValueAtTime(0.18, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+            gain.gain.setValueAtTime(0.16, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
             osc.connect(gain).connect(ctx.destination);
             osc.start(t);
-            osc.stop(t + 0.32);
+            osc.stop(t + dur + 0.02);
           });
         } catch (_) {}
       }
@@ -691,121 +659,115 @@
     const sfx = new SoundEngine();
 
     /* =====================================================================
-       2. FOUR LIVING NATURE BACKGROUND THEMES
+       2. NATURE THEMES & COLOR PALETTE
        ===================================================================== */
     const THEMES = [
       {
-        name: "sunny-meadow",
-        skyTop: "#5dc2f0",
-        skyBottom: "#d8f5b8",
-        hillBack: "#60a846",
-        groundTop: "#5db53b",
-        groundBottom: "#3a7d22",
-        treeTrunk: "#6e4423",
-        treeFoliage: ["#3d8f29", "#54ad34", "#2f731f"],
-        particleType: "dandelion",
-        mudColor: "#5c3b1e",
-        mudHighlight: "#825831"
+        name: "Сонячна галявина",
+        skyTop: "#49b2e8",
+        skyBottom: "#c8f0d8",
+        sunColor: "#fff4b0",
+        hillFar: "#5aa644",
+        hillNear: "#459132",
+        groundTop: "#4da336",
+        groundBottom: "#2f6e20",
+        treeTrunk: "#6e411f",
+        treeLeafA: "#3c8a28",
+        treeLeafB: "#55ab38",
+        particleColor: "rgba(255, 255, 240, 0.78)"
       },
       {
-        name: "golden-autumn-maple",
-        skyTop: "#f59d56",
-        skyBottom: "#ffe5a8",
-        hillBack: "#c46e2b",
-        groundTop: "#c97b2c",
-        groundBottom: "#8f4e18",
-        treeTrunk: "#59351c",
-        treeFoliage: ["#d94e26", "#eb8a23", "#b8351c"],
-        particleType: "maple",
-        mudColor: "#543318",
-        mudHighlight: "#7a4d28"
+        name: "Осінній клен",
+        skyTop: "#e8925a",
+        skyBottom: "#fce2a9",
+        sunColor: "#ffe494",
+        hillFar: "#b86b2a",
+        hillNear: "#964f1c",
+        groundTop: "#a66424",
+        groundBottom: "#6e3d12",
+        treeTrunk: "#522b13",
+        treeLeafA: "#d95b26",
+        treeLeafB: "#f09c2b",
+        particleColor: "rgba(255, 196, 84, 0.85)"
       },
       {
-        name: "riverside-wildflower",
-        skyTop: "#4faee8",
-        skyBottom: "#c5f0f7",
-        hillBack: "#489968",
-        groundTop: "#4ea854",
-        groundBottom: "#2f7337",
-        treeTrunk: "#664328",
-        treeFoliage: ["#2c8549", "#42a35f", "#1f6636"],
-        particleType: "butterfly",
-        hasRiver: true,
-        mudColor: "#593b21",
-        mudHighlight: "#7d5736"
+        name: "Річковий луг",
+        skyTop: "#3694c9",
+        skyBottom: "#b3ebf2",
+        sunColor: "#fff8cf",
+        hillFar: "#3b9468",
+        hillNear: "#2c7d55",
+        groundTop: "#3d9c68",
+        groundBottom: "#216642",
+        treeTrunk: "#5e3c23",
+        treeLeafA: "#2a7a4f",
+        treeLeafB: "#43a36d",
+        particleColor: "rgba(215, 252, 255, 0.78)"
       },
       {
-        name: "sunset-orchard",
-        skyTop: "#d96b78",
-        skyBottom: "#ffd39c",
-        hillBack: "#788a42",
-        groundTop: "#6ca646",
-        groundBottom: "#3e6e28",
-        treeTrunk: "#6b442a",
-        treeFoliage: ["#f7a8c4", "#ffc2d8", "#e884a9"],
-        particleType: "petal",
-        mudColor: "#5c3d24",
-        mudHighlight: "#855b39"
+        name: "Квітучий сад",
+        skyTop: "#75b5ed",
+        skyBottom: "#ffe0eb",
+        sunColor: "#fff2cc",
+        hillFar: "#6bb056",
+        hillNear: "#539941",
+        groundTop: "#5ea847",
+        groundBottom: "#387528",
+        treeTrunk: "#694028",
+        treeLeafA: "#f08ab2",
+        treeLeafB: "#ffbcd6",
+        particleColor: "rgba(255, 214, 232, 0.88)"
       }
     ];
 
-    /* =====================================================================
-       3. PEERJS WEBRTC CONFIGURATION & STAR TOPOLOGY STATE
-       ===================================================================== */
-    const HOST_ID = "enoty-kavun-host-v5";
-    const PEER_CONFIG = {
-      debug: 0,
-      config: {
-        iceServers: [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:stun2.l.google.com:19302" },
-          { urls: "stun:stun.cloudflare.com:3478" }
-        ]
-      }
-    };
+    const BANDANA_COLORS = [
+      "#d93829", "#2a75cf", "#e08b1b", "#8a3ec7",
+      "#1c9c78", "#cf367a", "#4d8a1e", "#c95324"
+    ];
 
-    const BANDANA_PALETTE = ["#d93829", "#2a75cf", "#e08e1b", "#8e44ad", "#16a085", "#d35400"];
+    /* =====================================================================
+       3. APPLICATION STATE & PEERJS CONSTANTS
+       ===================================================================== */
+    const TEACHER_PEER_ID = "enoty-kavun-host-v5";
 
     const appState = {
       joined: false,
-      myId: "",
-      myName: "",
       isTeacher: false,
       teacherOnline: false,
+      myId: "p_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4),
+      myName: "",
+      myColor: BANDANA_COLORS[Math.floor(Math.random() * BANDANA_COLORS.length)],
       lastPullAt: 0,
-      // Authoritative state (owned by Teacher, mirrored by Students)
+      lastEventSeen: new Map(), // matchId -> last seq
+      pullAnim: new Map(),      // matchId -> { p1: timestamp, p2: timestamp }
       gameState: {
-        status: "lobby",   // 'lobby' | 'playing'
+        status: "lobby",        // 'lobby' | 'playing'
         themeIndex: 0,
-        players: {},       // studentId -> { id, name, color }
-        matches: [],       // [{ id, p1, p2, pos, winner, stun1, stun2, boost1, boost2, bonuses, lastEvent }]
+        players: {},            // studentId -> { id, name, color }
+        matches: [],            // [{ id, p1, p2, pos, winner, lastEvent }]
         roundId: 0
-      },
-      // Client-side animation trackers
-      pullAnim: new Map(), // matchId -> { p1: ts, p2: ts }
-      lastEventSeen: new Map()
+      }
     };
 
-    // PeerJS handles
-    let peer = null;
-    let hostRetryTimer = null;
-    let clientReconnectTimer = null;
-    let hostConn = null;                  // Student -> Teacher connection
-    const connections = new Map();        // Teacher: peerId -> { conn, studentId }
-
-    const arenaVisuals = new Map();
-    const bgParticles = Array.from({ length: 28 }, (_, i) => ({
+    // Visual state for arenas and background
+    const arenaVisuals = new Map(); // matchId -> { smoothPos, fx: [] }
+    const arenaCanvases = new Map(); // matchId -> HTMLCanvasElement
+    const bgParticles = Array.from({ length: 28 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      speedX: 0.008 + Math.random() * 0.015,
-      speedY: 0.006 + Math.random() * 0.014,
-      size: 4 + Math.random() * 6,
-      phase: Math.random() * Math.PI * 2,
-      colorIdx: i % 3
+      r: 2 + Math.random() * 3.5,
+      vx: (Math.random() - 0.5) * 0.00018,
+      vy: 0.00012 + Math.random() * 0.00022,
+      phase: Math.random() * Math.PI * 2
     }));
 
-    // DOM elements
+    // PeerJS runtime handles
+    let peer = null;
+    const connections = new Map(); // studentId -> { conn, peerId }
+    let hostConn = null;
+    let reconnectTimer = null;
+
+    // DOM References
     const bgCanvas = document.getElementById("bg-canvas");
     const bgCtx = bgCanvas.getContext("2d");
     const entryOverlay = document.getElementById("entry-overlay");
@@ -825,59 +787,39 @@
     const iconSoundOn = document.getElementById("icon-sound-on");
     const iconSoundOff = document.getElementById("icon-sound-off");
 
-    function updateStatusDot(status, tooltipText) {
+    function updateStatusDot(state, text) {
       statusDot.classList.remove("online", "error");
-      if (status === "online") statusDot.classList.add("online");
-      else if (status === "error") statusDot.classList.add("error");
-      statusDot.title = tooltipText;
+      if (state === "online") statusDot.classList.add("online");
+      else if (state === "error") statusDot.classList.add("error");
+      statusDot.title = text;
     }
 
-    function updateTeacherDot() {
-      const count = Object.keys(appState.gameState.players).length;
-      if (peer && !peer.destroyed && peer.open) {
-        updateStatusDot("online", `Вчитель онлайн • Підключено учнів: ${count}`);
-      } else {
-        updateStatusDot("waiting", "Підключення хоста Вчителя...");
-      }
-    }
-
-    function destroyPeerSafely() {
-      clearTimeout(hostRetryTimer);
-      clearInterval(clientReconnectTimer);
-      hostRetryTimer = null;
-      clientReconnectTimer = null;
-
-      if (hostConn) {
-        try { hostConn.close(); } catch (_) {}
-        hostConn = null;
-      }
-      for (const entry of connections.values()) {
-        try { entry.conn.close(); } catch (_) {}
-      }
-      connections.clear();
-
-      if (peer) {
-        try {
-          peer.removeAllListeners();
-          peer.destroy();
-        } catch (_) {}
-        peer = null;
-      }
+    function isMyMatch(match) {
+      if (!match) return false;
+      return (match.p1 && match.p1.id === appState.myId) || (match.p2 && match.p2.id === appState.myId);
     }
 
     /* =====================================================================
-       4. TEACHER (AUTHORITATIVE HOST) PEERJS LOGIC
+       4. TEACHER (HOST) PEERJS LOGIC
        ===================================================================== */
     function startTeacherHost() {
-      destroyPeerSafely();
-      updateStatusDot("waiting", "Запуск хоста Вчителя...");
+      cleanupPeer();
+      updateStatusDot("connecting", "Запуск кімнати вчителя...");
 
-      if (typeof Peer === "undefined") {
-        updateStatusDot("error", "PeerJS не завантажився");
+      try {
+        peer = new Peer(TEACHER_PEER_ID, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: "stun:stun.l.google.com:19302" },
+              { urls: "stun:stun1.l.google.com:19302" }
+            ]
+          }
+        });
+      } catch (err) {
+        updateStatusDot("error", "Помилка запуску PeerJS");
         return;
       }
-
-      peer = new Peer(HOST_ID, PEER_CONFIG);
 
       peer.on("open", () => {
         appState.teacherOnline = true;
@@ -886,72 +828,52 @@
       });
 
       peer.on("connection", (conn) => {
-        connections.set(conn.peer, { conn, studentId: null });
-
-        conn.on("open", () => {
-          // Immediately send current gameState upon open
-          try {
-            conn.send({ type: "state", gameState: appState.gameState });
-          } catch (_) {}
-        });
-
         conn.on("data", (msg) => {
           if (!msg || typeof msg !== "object") return;
 
-          if (msg.type === "join" && msg.id && msg.name) {
-            const entry = connections.get(conn.peer);
-            if (entry) entry.studentId = msg.id;
-
-            const existing = appState.gameState.players[msg.id];
-            const color = existing
-              ? existing.color
-              : BANDANA_PALETTE[Object.keys(appState.gameState.players).length % BANDANA_PALETTE.length];
-
-            appState.gameState.players[msg.id] = {
-              id: msg.id,
-              name: String(msg.name).slice(0, 18),
-              color
+          if (msg.type === "join" && msg.player && msg.player.id) {
+            const p = {
+              id: String(msg.player.id),
+              name: String(msg.player.name || "Учень").slice(0, 18),
+              color: msg.player.color || BANDANA_COLORS[0]
             };
+            connections.set(p.id, { conn, peerId: conn.peer });
+            appState.gameState.players[p.id] = p;
             updateTeacherDot();
             broadcastGameState();
             renderUI();
           } else if (msg.type === "pull") {
             if (appState.gameState.status !== "playing") return;
-            processAuthoritativeAction(msg.matchId, msg.side, msg.bonusId || null);
+            processAuthoritativeAction(msg.matchId, msg.side);
           } else if (msg.type === "leave" && msg.id) {
-            delete appState.gameState.players[msg.id];
-            updateTeacherDot();
-            broadcastGameState();
-            renderUI();
+            removeStudentById(msg.id);
           }
         });
 
-        const handleDisconnect = () => {
-          const entry = connections.get(conn.peer);
-          if (entry && entry.studentId) {
-            delete appState.gameState.players[entry.studentId];
+        conn.on("close", () => {
+          for (const [sid, entry] of connections.entries()) {
+            if (entry.conn === conn) {
+              removeStudentById(sid);
+              break;
+            }
           }
-          connections.delete(conn.peer);
-          updateTeacherDot();
-          broadcastGameState();
-          renderUI();
-        };
+        });
 
-        conn.on("close", handleDisconnect);
-        conn.on("error", handleDisconnect);
+        conn.on("error", () => {
+          for (const [sid, entry] of connections.entries()) {
+            if (entry.conn === conn) {
+              removeStudentById(sid);
+              break;
+            }
+          }
+        });
       });
 
       peer.on("error", (err) => {
         if (err && err.type === "unavailable-id") {
-          updateStatusDot("waiting", "ID хоста зайнятий, повторна спроба...");
-          clearTimeout(hostRetryTimer);
-          hostRetryTimer = setTimeout(() => {
-            if (appState.joined && appState.isTeacher) {
-              startTeacherHost();
-            }
-          }, 2500);
+          updateStatusDot("error", "Інша вкладка вже відкрита як Вчитель");
         } else {
-          updateStatusDot("error", "Помилка з'єднання хоста");
+          updateStatusDot("error", "Помилка з'єднання Вчителя");
         }
       });
 
@@ -960,6 +882,21 @@
           try { peer.reconnect(); } catch (_) {}
         }
       });
+    }
+
+    function updateTeacherDot() {
+      const count = Object.keys(appState.gameState.players).length;
+      updateStatusDot("online", `Вчитель у мережі • Учнів: ${count}`);
+    }
+
+    function removeStudentById(studentId) {
+      connections.delete(studentId);
+      if (appState.gameState.players[studentId]) {
+        delete appState.gameState.players[studentId];
+        updateTeacherDot();
+        broadcastGameState();
+        renderUI();
+      }
     }
 
     function broadcastGameState() {
@@ -971,44 +908,17 @@
       }
     }
 
-    function processAuthoritativeAction(matchId, side, bonusId) {
+    function processAuthoritativeAction(matchId, side) {
       const match = appState.gameState.matches.find((m) => m.id === matchId);
       if (!match || match.winner) return;
 
-      const now = Date.now();
       const s = side === 1 ? 1 : 2;
       const dir = s === 1 ? -1 : 1;
-      const stunUntil = s === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
-      if (now < stunUntil) return;
-
       let eventKind = "pull";
-      let eventX = s === 1 ? 0.24 : 0.76;
-      let eventY = 0.72;
+      const eventX = s === 1 ? 0.24 : 0.76;
+      const eventY = 0.72;
 
-      if (bonusId) {
-        const bIdx = (match.bonuses || []).findIndex((b) => b.id === bonusId);
-        if (bIdx === -1) return;
-        const bonus = match.bonuses[bIdx];
-        match.bonuses.splice(bIdx, 1);
-        eventKind = bonus.type;
-        eventX = bonus.x;
-        eventY = bonus.y;
-
-        if (bonus.type === "acorn") {
-          match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + dir * 16));
-        } else if (bonus.type === "chili") {
-          if (s === 1) match.boost1 = now + 3000;
-          else match.boost2 = now + 3000;
-          match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + dir * 18));
-        } else if (bonus.type === "banana") {
-          if (s === 1) match.stun2 = now + 1800;
-          else match.stun1 = now + 1800;
-        }
-      } else {
-        const boostUntil = s === 1 ? (match.boost1 || 0) : (match.boost2 || 0);
-        const power = now < boostUntil ? 10 : 5;
-        match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + dir * power));
-      }
+      match.pos = Math.max(-100, Math.min(100, (match.pos || 0) + dir * 5));
 
       // Check win condition
       if (match.pos <= -100) {
@@ -1034,62 +944,42 @@
       renderUI();
     }
 
-    // Teacher authoritative bonus spawner during active duels (acorn, chili, banana)
-    function scheduleNextBonusSpawn() {
-      const delay = 2600 + Math.random() * 1800;
-      setTimeout(() => {
-        if (appState.joined && appState.isTeacher && appState.gameState.status === "playing") {
-          let spawned = false;
-          const types = ["acorn", "chili", "banana"];
-          appState.gameState.matches.forEach((m) => {
-            if (m.winner) return;
-            if (!Array.isArray(m.bonuses)) m.bonuses = [];
-            if (m.bonuses.length >= 2) return;
-            m.bonuses.push({
-              id: "b_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
-              type: types[Math.floor(Math.random() * types.length)],
-              x: 0.28 + Math.random() * 0.44,
-              y: 0.28 + Math.random() * 0.25
-            });
-            spawned = true;
-          });
-          if (spawned) broadcastGameState();
-        }
-        scheduleNextBonusSpawn();
-      }, delay);
-    }
-    scheduleNextBonusSpawn();
-
     /* =====================================================================
        5. STUDENT (CLIENT) PEERJS LOGIC
        ===================================================================== */
     function startStudentClient() {
-      destroyPeerSafely();
+      cleanupPeer();
       appState.teacherOnline = false;
-      updateStatusDot("waiting", "Пошук Вчителя...");
+      updateStatusDot("connecting", "Очікування Вчителя...");
 
-      if (typeof Peer === "undefined") {
-        updateStatusDot("error", "PeerJS не завантажився");
+      try {
+        peer = new Peer(undefined, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: "stun:stun.l.google.com:19302" },
+              { urls: "stun:stun1.l.google.com:19302" }
+            ]
+          }
+        });
+      } catch (err) {
+        updateStatusDot("error", "Помилка запуску PeerJS");
         return;
       }
 
-      peer = new Peer(undefined, PEER_CONFIG);
-
       peer.on("open", () => {
-        attemptConnectToHost();
-        clearInterval(clientReconnectTimer);
-        clientReconnectTimer = setInterval(() => {
-          if (appState.joined && !appState.isTeacher && (!hostConn || !hostConn.open)) {
-            attemptConnectToHost();
+        attemptConnectToTeacher();
+        reconnectTimer = setInterval(() => {
+          if (!appState.joined || appState.isTeacher) return;
+          if (!hostConn || !hostConn.open) {
+            attemptConnectToTeacher();
           }
         }, 2000);
       });
 
       peer.on("error", () => {
-        if (!hostConn || !hostConn.open) {
-          appState.teacherOnline = false;
-          updateStatusDot("waiting", "Очікування Вчителя...");
-          renderUI();
+        if (!appState.teacherOnline) {
+          updateStatusDot("connecting", "Очікування Вчителя...");
         }
       });
 
@@ -1100,87 +990,117 @@
       });
     }
 
-    function attemptConnectToHost() {
-      if (!peer || peer.destroyed || !peer.open) return;
-      if (hostConn && hostConn.open) return;
-
+    function attemptConnectToTeacher() {
+      if (!peer || peer.destroyed || peer.disconnected) return;
       if (hostConn) {
         try { hostConn.close(); } catch (_) {}
         hostConn = null;
       }
 
-      try {
-        const conn = peer.connect(HOST_ID, { reliable: true });
-        hostConn = conn;
+      const conn = peer.connect(TEACHER_PEER_ID, { reliable: true });
+      hostConn = conn;
 
-        conn.on("open", () => {
-          if (hostConn !== conn) return;
+      conn.on("open", () => {
+        appState.teacherOnline = true;
+        updateStatusDot("online", "Підключено до Вчителя");
+        try {
+          conn.send({
+            type: "join",
+            player: {
+              id: appState.myId,
+              name: appState.myName,
+              color: appState.myColor
+            }
+          });
+        } catch (_) {}
+        renderUI();
+      });
+
+      conn.on("data", (msg) => {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "state" && msg.gameState) {
           appState.teacherOnline = true;
-          updateStatusDot("online", "Підключено до Вчителя");
-          try {
-            conn.send({ type: "join", id: appState.myId, name: appState.myName });
-          } catch (_) {}
-          renderUI();
-        });
-
-        conn.on("data", (msg) => {
-          if (!msg || typeof msg !== "object") return;
-          if (msg.type === "state" && msg.gameState) {
-            appState.teacherOnline = true;
-            appState.gameState = msg.gameState;
-            // Trigger SFX & particles for any new match events
-            (appState.gameState.matches || []).forEach((m) => triggerLocalMatchEffects(m));
-            renderUI();
-          } else if (msg.type === "teacher_left") {
-            appState.teacherOnline = false;
-            appState.gameState.status = "lobby";
-            appState.gameState.matches = [];
-            updateStatusDot("waiting", "Вчитель вийшов • Очікування...");
-            renderUI();
+          appState.gameState = msg.gameState;
+          if (Array.isArray(appState.gameState.matches)) {
+            appState.gameState.matches.forEach((m) => triggerLocalMatchEffects(m));
           }
-        });
-
-        const onLost = () => {
-          if (hostConn === conn) {
-            hostConn = null;
-          }
-          appState.teacherOnline = false;
-          updateStatusDot("waiting", "Вчитель офлайн • Очікування...");
           renderUI();
-        };
+        } else if (msg.type === "teacher_offline") {
+          handleTeacherDisconnected();
+        }
+      });
 
-        conn.on("close", onLost);
-        conn.on("error", onLost);
-      } catch (_) {}
+      conn.on("close", () => {
+        if (hostConn === conn) {
+          handleTeacherDisconnected();
+        }
+      });
+
+      conn.on("error", () => {
+        if (hostConn === conn) {
+          handleTeacherDisconnected();
+        }
+      });
     }
 
+    function handleTeacherDisconnected() {
+      appState.teacherOnline = false;
+      hostConn = null;
+      updateStatusDot("connecting", "Вчитель вийшов • Гра заблокована");
+      renderUI();
+    }
+
+    function cleanupPeer() {
+      if (reconnectTimer) {
+        clearInterval(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (hostConn) {
+        try {
+          if (hostConn.open) hostConn.send({ type: "leave", id: appState.myId });
+          hostConn.close();
+        } catch (_) {}
+        hostConn = null;
+      }
+      for (const { conn } of connections.values()) {
+        try {
+          if (conn && conn.open) conn.send({ type: "teacher_offline" });
+          conn.close();
+        } catch (_) {}
+      }
+      connections.clear();
+      if (peer) {
+        try { peer.destroy(); } catch (_) {}
+        peer = null;
+      }
+    }
+
+    window.addEventListener("beforeunload", () => {
+      cleanupPeer();
+    });
+
+    /* =====================================================================
+       6. MATCH EFFECTS & TEACHER ACTIONS
+       ===================================================================== */
     function triggerLocalMatchEffects(match) {
       if (!match || !match.lastEvent) return;
-      const prevSeq = appState.lastEventSeen.get(match.id) || 0;
-      if (match.lastEvent.seq <= prevSeq) return;
-      appState.lastEventSeen.set(match.id, match.lastEvent.seq);
+      const { seq, kind, side, x, y } = match.lastEvent;
+      if (appState.lastEventSeen.get(match.id) === seq) return;
+      appState.lastEventSeen.set(match.id, seq);
 
-      const { kind, side, x, y } = match.lastEvent;
-      const now = Date.now();
-      const anim = appState.pullAnim.get(match.id) || { p1: 0, p2: 0 };
-      if (side === 1) anim.p1 = now;
-      else anim.p2 = now;
-      appState.pullAnim.set(match.id, anim);
+      let anim = appState.pullAnim.get(match.id);
+      if (!anim) {
+        anim = { p1: 0, p2: 0 };
+        appState.pullAnim.set(match.id, anim);
+      }
+      if (side === 1) anim.p1 = performance.now();
+      else if (side === 2) anim.p2 = performance.now();
 
       const mine = isMyMatch(match);
 
       if (kind === "pull") {
         spawnLocalBurst(match.id, x, y, "dust");
         if (mine) sfx.playRopeCreak();
-      } else if (kind === "acorn") {
-        spawnLocalBurst(match.id, x, y, "acorn");
-        if (mine) sfx.playBoing();
-      } else if (kind === "chili") {
-        spawnLocalBurst(match.id, x, y, "chili");
-        if (mine) sfx.playChiliSizzle();
-      } else if (kind === "banana") {
-        spawnLocalBurst(match.id, x, y, "banana");
-        if (mine) sfx.playBananaSlip();
       } else if (kind === "win") {
         spawnLocalBurst(match.id, 0.5, 0.72, "mud");
         spawnLocalBurst(match.id, match.winner === 1 ? 0.25 : 0.75, 0.45, "melon");
@@ -1192,74 +1112,9 @@
       }
     }
 
-    // Always clean up PeerJS on tab close / reload so Teacher releases HOST_ID immediately
-    function handlePageUnload() {
-      if (appState.joined && appState.isTeacher) {
-        for (const { conn } of connections.values()) {
-          if (conn && conn.open) {
-            try { conn.send({ type: "teacher_left" }); } catch (_) {}
-          }
-        }
-      } else if (appState.joined && !appState.isTeacher && hostConn && hostConn.open) {
-        try { hostConn.send({ type: "leave", id: appState.myId }); } catch (_) {}
-      }
-      destroyPeerSafely();
-    }
-    window.addEventListener("beforeunload", handlePageUnload);
-    window.addEventListener("pagehide", handlePageUnload);
-
-    /* =====================================================================
-       6. LOGIN & TEACHER CONTROLS
-       ===================================================================== */
-    function isMyMatch(match) {
-      if (!match) return false;
-      return (match.p1 && match.p1.id === appState.myId) || (match.p2 && match.p2.id === appState.myId);
-    }
-
-    function updateLockState() {
-      const locked = appState.joined && !appState.isTeacher && !appState.teacherOnline;
-      lockBadge.classList.toggle("visible", locked);
-      lockVeil.classList.toggle("visible", locked);
-      teacherControls.classList.toggle("visible", appState.joined && appState.isTeacher);
-    }
-
-    entryForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const rawName = nameInput.value.trim();
-      if (!rawName) return;
-
-      // Instant login: unlock audio, close overlay with zero blocking
-      sfx.ensure();
-      sfx.playWoodClick();
-
-      appState.myName = rawName;
-      appState.isTeacher = rawName.toLowerCase() === "вчитель";
-      appState.myId = appState.isTeacher
-        ? "teacher"
-        : "s_" + Math.random().toString(36).slice(2, 10);
-      appState.joined = true;
-      entryOverlay.classList.add("hidden");
-
-      if (appState.isTeacher) {
-        appState.gameState = {
-          status: "lobby",
-          themeIndex: 0,
-          players: {},
-          matches: [],
-          roundId: 0
-        };
-        startTeacherHost();
-      } else {
-        startStudentClient();
-      }
-
-      renderUI();
-    });
-
     function createMatchesFromPairs(pairs) {
       appState.gameState.roundId += 1;
       appState.gameState.status = pairs.length > 0 ? "playing" : "lobby";
-      const bonusTypes = ["acorn", "chili", "banana"];
 
       appState.gameState.matches = pairs.map(([p1, p2], idx) => ({
         id: `m_${appState.gameState.roundId}_${idx}`,
@@ -1267,18 +1122,6 @@
         p2,
         pos: 0,
         winner: null,
-        stun1: 0,
-        stun2: 0,
-        boost1: 0,
-        boost2: 0,
-        bonuses: [
-          {
-            id: `b_init_${appState.gameState.roundId}_${idx}`,
-            type: bonusTypes[Math.floor(Math.random() * bonusTypes.length)],
-            x: 0.36 + Math.random() * 0.28,
-            y: 0.30 + Math.random() * 0.18
-          }
-        ],
         lastEvent: null
       }));
 
@@ -1288,17 +1131,11 @@
       renderUI();
     }
 
-    // 1. Shuffle & Pair (odd student or solo student plays against "Вчитель")
-    btnShuffle.addEventListener("click", () => {
+    function shuffleAndStart() {
       if (!appState.isTeacher) return;
-      sfx.playWoodClick();
+      sfx.playShuffle();
 
-      const list = Object.values(appState.gameState.players).map((p) => ({
-        id: p.id,
-        name: p.name,
-        isTeacher: false
-      }));
-
+      const list = Object.values(appState.gameState.players);
       for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [list[i], list[j]] = [list[j], list[i]];
@@ -1309,26 +1146,37 @@
         if (i + 1 < list.length) {
           pairs.push([list[i], list[i + 1]]);
         } else {
-          pairs.push([list[i], { id: "teacher", name: "Вчитель", isTeacher: true }]);
+          // Odd number of students: last student plays against the Teacher
+          pairs.push([
+            list[i],
+            {
+              id: appState.myId,
+              name: appState.myName || "Вчитель",
+              color: "#f2b749",
+              isTeacher: true
+            }
+          ]);
         }
       }
-      createMatchesFromPairs(pairs);
-    });
 
-    // 2. Rematch (same pairs, reset rope to 0)
-    btnReplay.addEventListener("click", () => {
+      createMatchesFromPairs(pairs);
+    }
+
+    function replaySamePairs() {
       if (!appState.isTeacher) return;
       sfx.playWoodClick();
-      if (appState.gameState.matches.length === 0) {
-        btnShuffle.click();
+
+      const existing = appState.gameState.matches || [];
+      if (existing.length === 0) {
+        shuffleAndStart();
         return;
       }
-      const pairs = appState.gameState.matches.map((m) => [m.p1, m.p2]);
-      createMatchesFromPairs(pairs);
-    });
 
-    // 3. Next (cycle theme & reset round or refresh lobby)
-    btnNext.addEventListener("click", () => {
+      const pairs = existing.map((m) => [m.p1, m.p2]);
+      createMatchesFromPairs(pairs);
+    }
+
+    function nextTheme() {
       if (!appState.isTeacher) return;
       sfx.playWoodClick();
       appState.gameState.themeIndex = (appState.gameState.themeIndex + 1) % THEMES.length;
@@ -1339,25 +1187,15 @@
         broadcastGameState();
         renderUI();
       }
-    });
+    }
 
-    // 4. Exit Teacher (broadcasts teacher_left, destroys peer, returns to login)
-    btnExit.addEventListener("click", () => {
+    function exitTeacher() {
       if (!appState.isTeacher) return;
       sfx.playWoodClick();
-
-      for (const { conn } of connections.values()) {
-        if (conn && conn.open) {
-          try { conn.send({ type: "teacher_left" }); } catch (_) {}
-        }
-      }
-      destroyPeerSafely();
-
+      cleanupPeer();
       appState.joined = false;
       appState.isTeacher = false;
       appState.teacherOnline = false;
-      appState.myName = "";
-      appState.myId = "";
       appState.gameState = {
         status: "lobby",
         themeIndex: 0,
@@ -1365,70 +1203,43 @@
         matches: [],
         roundId: 0
       };
-      nameInput.value = "";
+      arenaVisuals.clear();
+      arenaCanvases.clear();
+      arenasGrid.innerHTML = "";
       entryOverlay.classList.remove("hidden");
-      updateStatusDot("waiting", "Очікування входу");
+      nameInput.value = "";
+      updateStatusDot("connecting", "Очікування входу");
       renderUI();
-    });
-
-    btnMute.addEventListener("click", () => {
-      sfx.muted = !sfx.muted;
-      iconSoundOn.style.display = sfx.muted ? "none" : "block";
-      iconSoundOff.style.display = sfx.muted ? "block" : "none";
-      if (!sfx.muted) sfx.playWoodClick();
-    });
+    }
 
     /* =====================================================================
        7. PLAYER INPUTS (TAP / CLICK / SPACEBAR WITH ANTI-HOLD)
        ===================================================================== */
-    function sendPullOrBonus(match, side, bonusId = null) {
+    function sendPull(match, side) {
       const now = Date.now();
-      const stunUntil = side === 1 ? (match.stun1 || 0) : (match.stun2 || 0);
-      if (now < stunUntil) return;
-
-      if (!bonusId) {
-        if (now - appState.lastPullAt < 90) return;
-        appState.lastPullAt = now;
-      }
+      if (now - appState.lastPullAt < 90) return;
+      appState.lastPullAt = now;
 
       if (appState.isTeacher) {
-        processAuthoritativeAction(match.id, side, bonusId);
+        processAuthoritativeAction(match.id, side);
       } else if (hostConn && hostConn.open && appState.teacherOnline) {
         try {
           hostConn.send({
             type: "pull",
             matchId: match.id,
-            side,
-            bonusId
+            side
           });
         } catch (_) {}
       }
     }
 
-    function handleArenaPointerDown(match, canvas, clientX, clientY) {
+    function handleArenaPointerDown(match) {
       if (!appState.joined || !isMyMatch(match) || match.winner) return;
       if (!appState.isTeacher && !appState.teacherOnline) return;
       if (appState.gameState.status !== "playing") return;
 
       const side = match.p1.id === appState.myId ? 1 : 2;
-      const rect = canvas.getBoundingClientRect();
-      const nx = (clientX - rect.left) / rect.width;
-      const ny = (clientY - rect.top) / rect.height;
-
-      // Check bonus hit first
-      if (Array.isArray(match.bonuses)) {
-        const hitR = Math.max(36, Math.min(rect.width, rect.height) * 0.14);
-        for (const bonus of match.bonuses) {
-          const dx = (nx - bonus.x) * rect.width;
-          const dy = (ny - bonus.y) * rect.height;
-          if (Math.hypot(dx, dy) <= hitR) {
-            sendPullOrBonus(match, side, bonus.id);
-            return;
-          }
-        }
-      }
-
-      sendPullOrBonus(match, side, null);
+      sendPull(match, side);
     }
 
     // Spacebar pulling (anti-hold: ignore e.repeat)
@@ -1442,7 +1253,7 @@
       if (!myMatch) return;
       e.preventDefault();
       const side = myMatch.p1.id === appState.myId ? 1 : 2;
-      sendPullOrBonus(myMatch, side, null);
+      sendPull(myMatch, side);
     });
 
     function spawnLocalBurst(matchId, nx, ny, kind) {
@@ -1451,28 +1262,100 @@
         vis = { smoothPos: 0, fx: [] };
         arenaVisuals.set(matchId, vis);
       }
-      const count = (kind === "chili" || kind === "confetti" || kind === "melon" || kind === "mud") ? 20 : kind === "dust" ? 6 : 12;
+      const count = (kind === "confetti" || kind === "melon" || kind === "mud") ? 20 : 6;
       for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 0.05 + Math.random() * 0.16;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = kind === "dust" ? (0.4 + Math.random() * 1.4) : (1.5 + Math.random() * 4.5);
         vis.fx.push({
           x: nx,
           y: ny,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 0.06,
-          life: 1,
+          vx: Math.cos(angle) * speed * 0.004,
+          vy: Math.sin(angle) * speed * 0.005 - (kind === "dust" ? 0.002 : 0.012),
+          life: 1.0,
+          decay: kind === "confetti" ? 0.014 : 0.025,
+          size: kind === "melon" ? (6 + Math.random() * 5) : (3 + Math.random() * 4),
           kind,
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.25,
-          size: 4 + Math.random() * 6
+          rot: Math.random() * Math.PI * 2
         });
       }
     }
 
     /* =====================================================================
-       8. ARENAS GRID & LOBBY STRIP RENDERING
+       8. UI RENDERING (ARENAS GRID, LOCK VEIL, TEACHER BAR, LOBBY STRIP)
        ===================================================================== */
-    let renderedMatchKey = "";
+    function renderUI() {
+      const showTeacherBar = appState.joined && appState.isTeacher;
+      teacherControls.classList.toggle("visible", showTeacherBar);
+
+      const lockedForStudent = appState.joined && !appState.isTeacher && !appState.teacherOnline;
+      lockBadge.classList.toggle("visible", lockedForStudent);
+      lockVeil.classList.toggle("visible", lockedForStudent);
+
+      const matches = appState.gameState.matches || [];
+      const isPlaying = appState.gameState.status === "playing" && matches.length > 0;
+
+      if (!isPlaying) {
+        arenasGrid.innerHTML = "";
+        arenaCanvases.clear();
+        lobbyStrip.classList.remove("visible");
+        lobbyStrip.innerHTML = "";
+        return;
+      }
+
+      // Compute responsive grid columns for widescreen
+      const count = matches.length;
+      const cols = count === 1 ? 1 : count <= 4 ? 2 : count <= 6 ? 3 : 4;
+      const rows = Math.ceil(count / cols);
+      arenasGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      arenasGrid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+
+      const activeIds = new Set(matches.map((m) => m.id));
+      for (const [id, canvas] of arenaCanvases.entries()) {
+        if (!activeIds.has(id)) {
+          if (canvas.parentElement) canvas.parentElement.remove();
+          arenaCanvases.delete(id);
+        }
+      }
+
+      matches.forEach((match) => {
+        let canvas = arenaCanvases.get(match.id);
+        if (!canvas) {
+          const card = document.createElement("div");
+          card.className = "arena-card";
+          if (isMyMatch(match)) card.classList.add("my-arena");
+
+          canvas = document.createElement("canvas");
+          canvas.className = "arena-canvas";
+          canvas.addEventListener("pointerdown", () => {
+            const latest = (appState.gameState.matches || []).find((m) => m.id === match.id);
+            if (latest) handleArenaPointerDown(latest);
+          });
+
+          card.appendChild(canvas);
+          arenasGrid.appendChild(card);
+          arenaCanvases.set(match.id, canvas);
+        } else {
+          canvas.parentElement.classList.toggle("my-arena", isMyMatch(match));
+        }
+      });
+
+      // Show late joiners in bottom waiting strip
+      const inMatchIds = new Set();
+      matches.forEach((m) => {
+        if (m.p1) inMatchIds.add(m.p1.id);
+        if (m.p2) inMatchIds.add(m.p2.id);
+      });
+      const waiting = Object.values(appState.gameState.players || {}).filter((p) => !inMatchIds.has(p.id));
+      if (waiting.length > 0) {
+        lobbyStrip.innerHTML = waiting
+          .map((p) => `<span class="lobby-chip">${escapeHtml(p.name)}</span>`)
+          .join("");
+        lobbyStrip.classList.add("visible");
+      } else {
+        lobbyStrip.classList.remove("visible");
+        lobbyStrip.innerHTML = "";
+      }
+    }
 
     function escapeHtml(str) {
       return String(str)
@@ -1482,475 +1365,293 @@
         .replace(/"/g, "&quot;");
     }
 
-    function renderUI() {
-      updateLockState();
-
-      const matches = appState.gameState.matches || [];
-      const inGame = (appState.isTeacher || appState.teacherOnline) && appState.gameState.status === "playing" && matches.length > 0;
-      const key = inGame
-        ? matches.map((m) => `${m.id}:${m.p1.id}:${m.p2.id}`).join("|")
-        : "LOBBY";
-
-      if (key !== renderedMatchKey) {
-        renderedMatchKey = key;
-        arenasGrid.innerHTML = "";
-
-        if (inGame) {
-          const sorted = [...matches].sort((a, b) => {
-            const aMine = isMyMatch(a) ? -1 : 0;
-            const bMine = isMyMatch(b) ? -1 : 0;
-            return aMine - bMine;
-          });
-
-          const count = sorted.length;
-          let cols = 1;
-          if (count === 2) cols = window.innerWidth >= 820 ? 2 : 1;
-          else if (count <= 4) cols = 2;
-          else if (count <= 6) cols = 3;
-          else cols = Math.ceil(Math.sqrt(count));
-          const rows = Math.ceil(count / cols);
-
-          arenasGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-          arenasGrid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-
-          for (const match of sorted) {
-            const card = document.createElement("div");
-            card.className = "arena-card" + (isMyMatch(match) ? " my-arena" : "");
-            card.dataset.matchId = match.id;
-
-            const canvas = document.createElement("canvas");
-            canvas.className = "arena-canvas";
-
-            canvas.addEventListener("pointerdown", (ev) => {
-              const latest = (appState.gameState.matches || []).find((m) => m.id === match.id);
-              if (latest) handleArenaPointerDown(latest, canvas, ev.clientX, ev.clientY);
-            });
-
-            card.appendChild(canvas);
-            arenasGrid.appendChild(card);
-          }
-        }
-      }
-
-      if (inGame) {
-        const pairedIds = new Set();
-        matches.forEach((m) => {
-          pairedIds.add(m.p1.id);
-          pairedIds.add(m.p2.id);
-        });
-        const waiting = Object.values(appState.gameState.players || {}).filter((s) => !pairedIds.has(s.id));
-        if (waiting.length > 0) {
-          lobbyStrip.classList.add("visible");
-          lobbyStrip.innerHTML = waiting
-            .map((s) => `<span class="lobby-chip">${escapeHtml(s.name)}</span>`)
-            .join("");
-        } else {
-          lobbyStrip.classList.remove("visible");
-        }
-      } else {
-        lobbyStrip.classList.remove("visible");
-      }
-    }
-
     /* =====================================================================
-       9. 60FPS PROCEDURAL CANVAS ART (CLEAN PATHS, ZERO ARTIFACTS)
+       9. PROCEDURAL CANVAS DRAWING (ZERO EMOJIS, ZERO EXTERNAL IMAGES)
        ===================================================================== */
     function fillCircle(ctx, x, y, r) {
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.closePath();
+      ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2);
       ctx.fill();
     }
 
-    function drawNatureScene(ctx, w, h, theme, t) {
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+    function drawCloud(ctx, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+      fillCircle(ctx, -28, 6, 22);
+      fillCircle(ctx, 0, -6, 30);
+      fillCircle(ctx, 30, 6, 22);
+      fillCircle(ctx, 0, 12, 24);
+      ctx.restore();
+    }
+
+    function drawTree(ctx, x, groundY, scale, theme, sway) {
+      ctx.save();
+      ctx.translate(x, groundY);
+      ctx.scale(scale, scale);
+
+      // Trunk
+      ctx.fillStyle = theme.treeTrunk;
+      ctx.beginPath();
+      ctx.roundRect(-11, -78, 22, 82, 6);
+      ctx.fill();
+
+      // Swaying canopy
+      ctx.translate(0, -76);
+      ctx.rotate(sway);
+
+      ctx.fillStyle = theme.treeLeafA;
+      fillCircle(ctx, -32, -8, 34);
+      fillCircle(ctx, 32, -8, 34);
+      fillCircle(ctx, 0, -34, 42);
+
+      ctx.fillStyle = theme.treeLeafB;
+      fillCircle(ctx, -18, -22, 26);
+      fillCircle(ctx, 16, -24, 24);
+
+      ctx.restore();
+    }
+
+    function drawBackgroundScene(ctx, w, h, theme, t) {
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
       sky.addColorStop(0, theme.skyTop);
       sky.addColorStop(1, theme.skyBottom);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Warm sun glow
+      // Soft glowing sun
       const sunX = w * 0.82;
-      const sunY = h * 0.16;
-      const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, h * 0.24);
-      sunGrad.addColorStop(0, "rgba(255, 252, 215, 0.92)");
-      sunGrad.addColorStop(0.35, "rgba(255, 238, 165, 0.35)");
-      sunGrad.addColorStop(1, "rgba(255, 238, 165, 0)");
-      ctx.fillStyle = sunGrad;
-      fillCircle(ctx, sunX, sunY, h * 0.24);
+      const sunY = h * 0.22;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.min(w, h) * 0.22);
+      sunGlow.addColorStop(0, theme.sunColor);
+      sunGlow.addColorStop(0.35, "rgba(255, 245, 195, 0.32)");
+      sunGlow.addColorStop(1, "rgba(255, 245, 195, 0)");
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(0, 0, w, h);
 
-      // Drifting clouds (clean independent circles)
-      ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
-      for (let c = 0; c < 3; c++) {
-        const cx = ((c * 0.36 + t * 0.012) % 1.2 - 0.1) * w;
-        const cy = h * (0.14 + (c % 2) * 0.09);
-        const cr = Math.min(w, h) * 0.052;
-        fillCircle(ctx, cx, cy, cr);
-        fillCircle(ctx, cx + cr * 0.85, cy - cr * 0.2, cr * 0.82);
-        fillCircle(ctx, cx + cr * 1.6, cy + cr * 0.05, cr * 0.65);
-      }
+      // Drifting clouds
+      const cloudShift = (t * 14) % (w + 260);
+      drawCloud(ctx, (cloudShift - 120) % (w + 240) - 80, h * 0.19, 1.0);
+      drawCloud(ctx, ((cloudShift + w * 0.45) % (w + 240)) - 80, h * 0.28, 0.85);
+      drawCloud(ctx, ((cloudShift + w * 0.78) % (w + 240)) - 80, h * 0.16, 1.1);
 
       // Rolling hills
-      ctx.fillStyle = theme.hillBack;
+      ctx.fillStyle = theme.hillFar;
       ctx.beginPath();
-      ctx.moveTo(0, h * 0.62);
-      ctx.quadraticCurveTo(w * 0.25, h * 0.44, w * 0.52, h * 0.58);
-      ctx.quadraticCurveTo(w * 0.78, h * 0.42, w, h * 0.56);
+      ctx.moveTo(0, h * 0.65);
+      ctx.quadraticCurveTo(w * 0.25, h * 0.52, w * 0.52, h * 0.62);
+      ctx.quadraticCurveTo(w * 0.78, h * 0.50, w, h * 0.61);
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
       ctx.fill();
 
-      if (theme.hasRiver) {
-        ctx.fillStyle = "#4ec0e8";
-        ctx.beginPath();
-        ctx.moveTo(0, h * 0.61);
-        ctx.quadraticCurveTo(w * 0.5, h * 0.56, w, h * 0.62);
-        ctx.lineTo(w, h * 0.69);
-        ctx.quadraticCurveTo(w * 0.5, h * 0.63, 0, h * 0.68);
-        ctx.closePath();
-        ctx.fill();
-      }
+      // Trees on horizon
+      const sway = Math.sin(t * 1.3) * 0.035;
+      const treeScale = Math.min(1.15, Math.max(0.65, w / 1150));
+      drawTree(ctx, w * 0.08, h * 0.66, treeScale * 1.1, theme, sway);
+      drawTree(ctx, w * 0.21, h * 0.64, treeScale * 0.85, theme, -sway * 0.8);
+      drawTree(ctx, w * 0.78, h * 0.64, treeScale * 0.88, theme, sway * 0.9);
+      drawTree(ctx, w * 0.92, h * 0.66, treeScale * 1.12, theme, -sway);
 
-      // Swaying trees (clean independent circles)
-      [0.08, 0.22, 0.78, 0.92].forEach((px, i) => {
-        const tx = w * px;
-        const ty = h * 0.58;
-        const sway = Math.sin(t * 1.4 + i * 1.7) * (w * 0.008);
-        const scale = (i === 0 || i === 3) ? 1.05 : 0.82;
-        const trunkH = h * 0.22 * scale;
-
-        ctx.strokeStyle = theme.treeTrunk;
-        ctx.lineWidth = Math.max(6, w * 0.018 * scale);
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(tx, ty + h * 0.04);
-        ctx.quadraticCurveTo(tx + sway * 0.5, ty - trunkH * 0.5, tx + sway, ty - trunkH);
-        ctx.stroke();
-
-        const crownR = Math.min(w, h) * 0.115 * scale;
-        ctx.fillStyle = theme.treeFoliage[i % theme.treeFoliage.length];
-        fillCircle(ctx, tx + sway, ty - trunkH, crownR);
-        fillCircle(ctx, tx + sway - crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75);
-        fillCircle(ctx, tx + sway + crownR * 0.65, ty - trunkH + crownR * 0.3, crownR * 0.75);
-      });
-
-      // Foreground clearing
-      const ground = ctx.createLinearGradient(0, h * 0.58, 0, h);
+      // Foreground meadow
+      const ground = ctx.createLinearGradient(0, h * 0.62, 0, h);
       ground.addColorStop(0, theme.groundTop);
       ground.addColorStop(1, theme.groundBottom);
       ctx.fillStyle = ground;
       ctx.beginPath();
-      ctx.moveTo(0, h * 0.64);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.59, w, h * 0.64);
+      ctx.moveTo(0, h * 0.65);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.60, w, h * 0.65);
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
       ctx.fill();
 
-      // Ambient living particles
-      bgParticles.forEach((p) => {
-        const px = ((p.x + t * p.speedX) % 1.1 - 0.05) * w;
-        const py = ((p.y + t * p.speedY) % 0.85) * h;
-        const wobble = Math.sin(t * 2.5 + p.phase) * 8;
-        ctx.save();
-        ctx.translate(px + wobble, py);
-        if (theme.particleType === "dandelion") {
-          ctx.fillStyle = "rgba(255,255,245,0.75)";
-          fillCircle(ctx, 0, 0, p.size * 0.45);
-        } else if (theme.particleType === "maple") {
-          ctx.rotate(t * 1.4 + p.phase);
-          ctx.fillStyle = theme.treeFoliage[p.colorIdx];
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.size * 0.9, p.size * 0.45, 0, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (theme.particleType === "butterfly") {
-          const flap = Math.abs(Math.sin(t * 9 + p.phase));
-          ctx.fillStyle = p.colorIdx === 0 ? "#ffd954" : "#ff94b8";
-          ctx.beginPath();
-          ctx.ellipse(-3, 0, p.size * 0.7 * flap, p.size * 0.5, -0.3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(3, 0, p.size * 0.7 * flap, p.size * 0.5, 0.3, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.rotate(t * 1.8 + p.phase);
-          ctx.fillStyle = "rgba(255, 200, 222, 0.85)";
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.size * 0.75, p.size * 0.4, 0, 0, Math.PI * 2);
-          ctx.fill();
+      // Floating nature motes / petals
+      ctx.fillStyle = theme.particleColor;
+      for (const p of bgParticles) {
+        p.x += p.vx + Math.sin(t + p.phase) * 0.00012;
+        p.y += p.vy;
+        if (p.y > 1.04) {
+          p.y = -0.04;
+          p.x = Math.random();
         }
-        ctx.restore();
-      });
+        if (p.x < -0.04) p.x = 1.04;
+        if (p.x > 1.04) p.x = -0.04;
+        fillCircle(ctx, p.x * w, p.y * h, p.r);
+      }
     }
 
     function drawWoodenNameTag(ctx, x, y, text, scale, accentColor) {
       ctx.save();
-      const fontSize = Math.max(11, Math.round(14 * scale + 2));
-      ctx.font = `800 ${fontSize}px "Trebuchet MS", sans-serif`;
-      const textW = ctx.measureText(text).width;
-      const padX = 12 * scale + 6;
-      const boxW = textW + padX * 2;
-      const boxH = fontSize + 10;
-      const bx = x - boxW / 2;
-      const by = y;
+      ctx.translate(x, y);
+      const fontSize = Math.max(12, Math.round(15 * scale));
+      ctx.font = `800 ${fontSize}px 'Trebuchet MS', sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const padX = Math.max(10, 12 * scale);
+      const boxW = tw + padX * 2;
+      const boxH = fontSize + 10 * scale;
 
-      ctx.fillStyle = accentColor;
-      ctx.strokeStyle = "#3a1f0b";
-      ctx.lineWidth = 2.8;
+      ctx.fillStyle = accentColor || "#663715";
+      ctx.strokeStyle = "#2e1606";
+      ctx.lineWidth = Math.max(2, 2.5 * scale);
       ctx.beginPath();
-      ctx.roundRect(bx, by, boxW, boxH, 10);
+      ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, boxH / 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#fff6df";
+      ctx.fillStyle = "#fff6de";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(text, x, by + boxH / 2 + 1);
+      ctx.fillText(text, 0, 1);
       ctx.restore();
     }
 
     function drawRaccoon(ctx, x, y, scale, facing, bandanaColor, opts) {
-      const {
-        t = 0,
-        straining = false,
-        stunned = false,
-        boosted = false,
-        celebrating = false,
-        splashed = false,
-        isTeacher = false
-      } = opts;
-
+      const { t = 0, straining = false, celebrating = false, splashed = false, isTeacher = false } = opts || {};
       ctx.save();
       ctx.translate(x, y);
+
+      const bounce = celebrating
+        ? -Math.abs(Math.sin(t * 9)) * 18 * scale
+        : Math.sin(t * (straining ? 14 : 3.5)) * (straining ? 3 : 2) * scale;
+      ctx.translate(0, bounce);
       ctx.scale(facing * scale, scale);
 
-      if (boosted && !splashed) {
-        const glow = ctx.createRadialGradient(0, -16, 6, 0, -16, 56);
-        glow.addColorStop(0, "rgba(255, 120, 20, 0.78)");
-        glow.addColorStop(1, "rgba(255, 60, 0, 0)");
-        ctx.fillStyle = glow;
-        fillCircle(ctx, 0, -16, 56);
-      }
-
-      if (splashed) {
-        ctx.translate(0, 20);
-        ctx.rotate(1.45);
-      } else if (celebrating) {
-        ctx.translate(0, -Math.abs(Math.sin(t * 7)) * 14);
-      } else if (stunned) {
-        ctx.translate(Math.sin(t * 32) * 5, 0);
-        ctx.rotate(-0.18 + Math.sin(t * 20) * 0.12);
-      } else if (straining) {
-        ctx.rotate(-0.26 - Math.sin(t * 18) * 0.05);
-      } else {
-        ctx.rotate(-0.06 + Math.sin(t * 3.5) * 0.03);
-      }
+      // Lean back when pulling
+      const lean = splashed ? 0.35 : straining ? -0.22 : 0;
+      ctx.rotate(lean);
 
       // Striped fluffy tail
       ctx.save();
-      ctx.translate(-22, 10);
-      ctx.rotate(Math.sin(t * (straining ? 12 : 4)) * 0.28);
-      ctx.fillStyle = "#7a7e85";
-      ctx.strokeStyle = "#2b2d30";
+      ctx.translate(-22, -10);
+      ctx.rotate(Math.sin(t * (straining ? 12 : 4)) * 0.18 - 0.35);
+      ctx.fillStyle = "#7a828c";
+      ctx.strokeStyle = "#23272e";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(-18, -6, 22, 11, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(-18, 0, 22, 9, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#2f3136";
-      for (let s = -1; s <= 1; s++) {
-        ctx.beginPath();
-        ctx.ellipse(-18 + s * 10, -6 - s * 3, 4, 10, -0.35, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.fillStyle = "#2b3038";
+      ctx.fillRect(-26, -7, 6, 14);
+      ctx.fillRect(-14, -8, 6, 16);
       ctx.restore();
 
-      // Legs
-      ctx.fillStyle = "#5c6066";
-      ctx.strokeStyle = "#2b2d30";
+      // Feet
+      ctx.fillStyle = "#2c313a";
+      ctx.beginPath();
+      ctx.ellipse(-9, 8, 8, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(10, 8, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body
+      ctx.fillStyle = "#8a939e";
+      ctx.strokeStyle = "#23272e";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(-14, 16, 12, 18, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.roundRect(6, 16, 12, 18, 6);
+      ctx.ellipse(0, -12, 20, 22, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Body
-      ctx.fillStyle = "#8a8f96";
+      // Belly patch
+      ctx.fillStyle = "#cfd6de";
       ctx.beginPath();
-      ctx.ellipse(0, 2, 24, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#c4c8ce";
-      ctx.beginPath();
-      ctx.ellipse(5, 5, 13, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(3, -10, 12, 14, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Head
-      ctx.save();
-      ctx.translate(2, -26);
+      ctx.fillStyle = "#8a939e";
+      ctx.beginPath();
+      ctx.ellipse(2, -40, 21, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
       // Ears
-      ctx.fillStyle = "#7a7e85";
+      ctx.fillStyle = "#6c7480";
       ctx.beginPath();
-      ctx.arc(-15, -16, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(14, -16, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#e8b5b5";
-      fillCircle(ctx, -15, -16, 4.5);
-      fillCircle(ctx, 14, -16, 4.5);
-
-      // Face
-      ctx.fillStyle = "#959aa1";
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 23, 19, 0, 0, Math.PI * 2);
+      ctx.arc(-12, -55, 7, 0, Math.PI * 2);
+      ctx.arc(14, -55, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       // Bandit mask
-      ctx.fillStyle = "#2c2f33";
+      ctx.fillStyle = "#2b3038";
       ctx.beginPath();
-      ctx.ellipse(-6, -1, 9, 7, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(10, -1, 9, 7, 0.15, 0, Math.PI * 2);
+      ctx.ellipse(-4, -39, 9, 6.5, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(11, -39, 9, 6.5, 0.1, 0, Math.PI * 2);
       ctx.fill();
 
       // Eyes
-      const blink = !straining && !stunned && Math.sin(t * 2.2) > 0.96;
-      if (stunned || splashed) {
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 2.4;
-        [-6, 10].forEach((ex) => {
-          ctx.beginPath();
-          ctx.moveTo(ex - 3.5, -4);
-          ctx.lineTo(ex + 3.5, 2);
-          ctx.moveTo(ex + 3.5, -4);
-          ctx.lineTo(ex - 3.5, 2);
-          ctx.stroke();
-        });
-      } else if (blink || straining) {
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-10, -1);
-        ctx.lineTo(-2, -1);
-        ctx.moveTo(6, -1);
-        ctx.lineTo(14, -1);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = "#fff";
-        fillCircle(ctx, -6, -1, 4.2);
-        fillCircle(ctx, 10, -1, 4.2);
-        ctx.fillStyle = "#111";
-        fillCircle(ctx, -4.8, -1, 2.1);
-        fillCircle(ctx, 11.2, -1, 2.1);
-      }
+      ctx.fillStyle = "#ffffff";
+      fillCircle(ctx, -3, -40, 3.6);
+      fillCircle(ctx, 11, -40, 3.6);
+      ctx.fillStyle = "#111418";
+      fillCircle(ctx, -2, -40, 1.8);
+      fillCircle(ctx, 12, -40, 1.8);
 
-      // Snout
-      ctx.fillStyle = "#e3e6ea";
+      // Snout & nose
+      ctx.fillStyle = "#eef2f5";
       ctx.beginPath();
-      ctx.ellipse(4, 7, 10, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(4, -31, 9, 6, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#222";
+      ctx.fillStyle = "#1f2329";
       ctx.beginPath();
-      ctx.ellipse(6, 4.5, 4.2, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(5, -34, 4, 2.8, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Effort blush & sweat droplet when straining
-      if ((straining || boosted) && !splashed) {
-        ctx.fillStyle = "rgba(255, 100, 100, 0.58)";
-        fillCircle(ctx, -8, 8, 5);
-        fillCircle(ctx, 14, 8, 5);
-        ctx.fillStyle = "#8ce0ff";
-        ctx.beginPath();
-        ctx.ellipse(-18, -6 + ((t * 24) % 8), 3, 5, 0.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Mud spots on loser
-      if (splashed) {
-        ctx.fillStyle = "#5c3b1e";
-        fillCircle(ctx, -9, 6, 5);
-        fillCircle(ctx, 12, -8, 4);
-        fillCircle(ctx, 2, 10, 4.5);
-      }
-
-      // Bandana
-      ctx.fillStyle = bandanaColor;
-      ctx.strokeStyle = "#2b1610";
+      // Bandana headband
+      ctx.fillStyle = bandanaColor || "#d93829";
+      ctx.strokeStyle = "#2b1608";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(-21, -15, 42, 8, 4);
+      ctx.roundRect(-18, -51, 40, 8, 4);
       ctx.fill();
       ctx.stroke();
-      const flutter = Math.sin(t * 10) * 4;
+
+      // Flowing bandana tails
+      const wave = Math.sin(t * 10) * 3;
       ctx.beginPath();
-      ctx.moveTo(-20, -12);
-      ctx.lineTo(-34, -18 + flutter);
-      ctx.lineTo(-30, -8 + flutter);
+      ctx.moveTo(-18, -48);
+      ctx.lineTo(-33, -53 + wave);
+      ctx.lineTo(-29, -44 + wave);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       // Golden Crown for Teacher Raccoon
       if (isTeacher) {
-        ctx.fillStyle = "#f7c93b";
-        ctx.strokeStyle = "#6e4604";
-        ctx.lineWidth = 2.5;
+        ctx.fillStyle = "#ffd23f";
+        ctx.strokeStyle = "#6e4705";
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(-13, -17);
-        ctx.lineTo(-16, -32);
-        ctx.lineTo(-6, -24);
-        ctx.lineTo(0, -35);
-        ctx.lineTo(6, -24);
-        ctx.lineTo(16, -32);
-        ctx.lineTo(13, -17);
+        ctx.moveTo(-10, -54);
+        ctx.lineTo(-12, -68);
+        ctx.lineTo(-3, -61);
+        ctx.lineTo(2, -72);
+        ctx.lineTo(8, -61);
+        ctx.lineTo(16, -68);
+        ctx.lineTo(14, -54);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
 
-      // Dizzy stars when stunned by banana
-      if (stunned && !splashed) {
-        for (let i = 0; i < 3; i++) {
-          const ang = t * 5 + (i * Math.PI * 2) / 3;
-          ctx.fillStyle = "#ffe047";
-          fillCircle(ctx, Math.cos(ang) * 20, -28 + Math.sin(ang) * 6, 4);
-        }
-      }
-      ctx.restore();
+      // Paws gripping forward
+      ctx.fillStyle = "#2b3038";
+      ctx.beginPath();
+      ctx.arc(18, -16, 6.5, 0, Math.PI * 2);
+      ctx.arc(22, -10, 6.5, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Paws
-      ctx.fillStyle = "#484b52";
-      ctx.strokeStyle = "#222";
-      ctx.lineWidth = 2.5;
-      if (celebrating) {
-        ctx.beginPath();
-        ctx.arc(-14, -40, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(16, -40, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.arc(24, 2, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(14, 6, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      // Mud splashes on loser
+      if (splashed) {
+        ctx.fillStyle = "#5c3b1e";
+        fillCircle(ctx, -4, -30, 4.5);
+        fillCircle(ctx, 10, -18, 5.5);
+        fillCircle(ctx, -6, -8, 4);
       }
 
       ctx.restore();
@@ -1961,34 +1662,32 @@
       ctx.translate(x, y);
       ctx.rotate(rot);
 
-      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fillStyle = "#2b7a25";
+      ctx.strokeStyle = "#164013";
+      ctx.lineWidth = Math.max(3, r * 0.12);
       ctx.beginPath();
-      ctx.ellipse(0, r * 0.85, r * 0.9, r * 0.25, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#267822";
-      ctx.strokeStyle = "#133b11";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 1.18, r * 0.88, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, r * 1.18, r * 0.92, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = "#5ad145";
-      ctx.lineWidth = Math.max(3, r * 0.16);
+      // Stripes
+      ctx.strokeStyle = "#62c748";
+      ctx.lineWidth = Math.max(2.5, r * 0.14);
       ctx.lineCap = "round";
-      [-0.62, -0.2, 0.22, 0.62].forEach((offset) => {
+      [-0.58, -0.2, 0.2, 0.58].forEach((offset) => {
         ctx.beginPath();
-        ctx.moveTo(r * offset, -r * 0.68);
-        ctx.quadraticCurveTo(r * (offset * 1.25), 0, r * offset, r * 0.68);
+        ctx.moveTo(r * offset, -r * 0.72);
+        ctx.quadraticCurveTo(r * (offset * 1.25), 0, r * offset, r * 0.72);
         ctx.stroke();
       });
 
-      ctx.fillStyle = "rgba(255,255,255,0.32)";
+      // Gloss
+      ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
       ctx.beginPath();
-      ctx.ellipse(-r * 0.32, -r * 0.34, r * 0.38, r * 0.14, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(-r * 0.28, -r * 0.34, r * 0.34, r * 0.12, -0.25, 0, Math.PI * 2);
       ctx.fill();
 
+      // Rope wrap around watermelon
       ctx.strokeStyle = "#d9a259";
       ctx.lineWidth = Math.max(4, r * 0.18);
       ctx.beginPath();
@@ -1999,207 +1698,124 @@
       ctx.restore();
     }
 
-    function drawBonus(ctx, x, y, type, t, r) {
-      ctx.save();
-      const bob = Math.sin(t * 5 + x) * 4;
-      ctx.translate(x, y + bob);
-
-      const auraColor =
-        type === "chili" ? "rgba(255, 85, 30, 0.55)" :
-        type === "banana" ? "rgba(255, 230, 50, 0.55)" :
-        "rgba(255, 195, 45, 0.55)";
-
-      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.45);
-      grad.addColorStop(0, auraColor);
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = grad;
-      fillCircle(ctx, 0, 0, r * 1.45);
-
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = "#3a1f0b";
-
-      if (type === "acorn") {
-        ctx.fillStyle = "#f2b82e";
-        ctx.beginPath();
-        ctx.ellipse(0, 4, r * 0.58, r * 0.68, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#7a441a";
-        ctx.beginPath();
-        ctx.arc(0, -4, r * 0.62, Math.PI, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else if (type === "chili") {
-        ctx.fillStyle = "#e82c1e";
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.6, -r * 0.3);
-        ctx.quadraticCurveTo(0, r * 0.9, r * 0.75, -r * 0.15);
-        ctx.quadraticCurveTo(0, r * 0.2, -r * 0.6, -r * 0.3);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = "#3c8c26";
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.58, -r * 0.3);
-        ctx.lineTo(-r * 0.8, -r * 0.62);
-        ctx.stroke();
-      } else if (type === "banana") {
-        ctx.fillStyle = "#ffe033";
-        ctx.beginPath();
-        ctx.moveTo(0, -r * 0.65);
-        ctx.quadraticCurveTo(-r * 0.75, r * 0.1, -r * 0.85, r * 0.55);
-        ctx.quadraticCurveTo(-r * 0.2, r * 0.25, 0, r * 0.55);
-        ctx.quadraticCurveTo(r * 0.2, r * 0.25, r * 0.85, r * 0.55);
-        ctx.quadraticCurveTo(r * 0.75, r * 0.1, 0, -r * 0.65);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      ctx.restore();
-    }
-
     function renderDuelArena(canvas, match, theme, t) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
 
-      const targetW = Math.round(rect.width * dpr);
-      const targetH = Math.round(rect.height * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.round(rect.width * dpr);
+      const ch = Math.round(rect.height * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
       }
 
       const ctx = canvas.getContext("2d");
       ctx.save();
       ctx.scale(dpr, dpr);
+
       const w = rect.width;
       const h = rect.height;
+      const scale = Math.min(w / 520, h / 290);
+      const groundY = h * 0.74;
 
-      drawNatureScene(ctx, w, h, theme, t);
+      // Arena sky & meadow
+      const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+      sky.addColorStop(0, theme.skyTop);
+      sky.addColorStop(1, theme.skyBottom);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, groundY);
 
+      const meadow = ctx.createLinearGradient(0, groundY - 12, 0, h);
+      meadow.addColorStop(0, theme.groundTop);
+      meadow.addColorStop(1, theme.groundBottom);
+      ctx.fillStyle = meadow;
+      ctx.fillRect(0, groundY - 10, w, h - groundY + 12);
+
+      // Center mud puddle
+      ctx.fillStyle = "#5c3b1e";
+      ctx.strokeStyle = "#3b2410";
+      ctx.lineWidth = Math.max(2, 3 * scale);
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, groundY + 4 * scale, 72 * scale, 16 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Puddle shine
+      ctx.fillStyle = "rgba(180, 140, 95, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(w * 0.48, groundY + 1 * scale, 32 * scale, 5 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Smooth rope position
       let vis = arenaVisuals.get(match.id);
       if (!vis) {
         vis = { smoothPos: match.pos || 0, fx: [] };
         arenaVisuals.set(match.id, vis);
       }
-      vis.smoothPos += ((match.pos || 0) - vis.smoothPos) * 0.25;
+      vis.smoothPos += ((match.pos || 0) - vis.smoothPos) * 0.22;
 
-      const now = Date.now();
-      const scale = Math.max(0.46, Math.min(1.12, Math.min(w / 520, h / 290)));
-      const groundY = h * 0.72;
+      const shiftPx = (vis.smoothPos / 100) * (w * 0.22);
+      const leftX = w * 0.22 + shiftPx * 0.55;
+      const rightX = w * 0.78 + shiftPx * 0.55;
+      const melonX = w * 0.5 + shiftPx;
+      const ropeY = groundY - 22 * scale;
 
-      // Center bubbling mud puddle
-      const puddleW = w * 0.24;
-      const puddleH = h * 0.11;
-      ctx.fillStyle = theme.mudColor;
+      // Rope
+      ctx.strokeStyle = "#c99248";
+      ctx.lineWidth = Math.max(5, 7 * scale);
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.ellipse(w * 0.5, groundY + 14 * scale, puddleW * 0.5, puddleH * 0.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#36200d";
-      ctx.lineWidth = 3;
+      ctx.moveTo(leftX + 14 * scale, ropeY);
+      ctx.lineTo(rightX - 14 * scale, ropeY);
       ctx.stroke();
 
-      ctx.fillStyle = theme.mudHighlight;
-      for (let b = 0; b < 4; b++) {
-        const bx = w * 0.5 + Math.sin(b * 2.1 + t * 0.7) * puddleW * 0.28;
-        const by = groundY + 14 * scale + Math.cos(b * 1.8) * puddleH * 0.18;
-        const br = (2.5 + ((t * 4 + b * 1.3) % 4)) * scale;
-        fillCircle(ctx, bx, by, br);
-      }
+      // Rope twist texture
+      ctx.strokeStyle = "#7a511e";
+      ctx.lineWidth = Math.max(1.5, 2 * scale);
+      ctx.setLineDash([6 * scale, 6 * scale]);
+      ctx.beginPath();
+      ctx.moveTo(leftX + 14 * scale, ropeY);
+      ctx.lineTo(rightX - 14 * scale, ropeY);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-      // Goal flags
-      [0.14, 0.86].forEach((fx, idx) => {
-        const px = w * fx;
-        ctx.strokeStyle = "#593416";
-        ctx.lineWidth = 4 * scale;
-        ctx.beginPath();
-        ctx.moveTo(px, groundY + 16 * scale);
-        ctx.lineTo(px, groundY - 46 * scale);
-        ctx.stroke();
-        ctx.fillStyle = idx === 0 ? "#d93d2e" : "#2e7dd1";
-        ctx.beginPath();
-        ctx.moveTo(px, groundY - 46 * scale);
-        ctx.lineTo(px + (idx === 0 ? -24 : 24) * scale, groundY - 36 * scale);
-        ctx.lineTo(px, groundY - 26 * scale);
-        ctx.closePath();
-        ctx.fill();
-      });
+      // Giant Watermelon on rope
+      const melonR = Math.max(16, 26 * scale);
+      const melonBob = Math.sin(t * 6) * 2.5 * scale;
+      drawWatermelon(ctx, melonX, ropeY + melonBob, melonR, (vis.smoothPos / 100) * 0.65);
 
-      const shiftX = (vis.smoothPos / 100) * (w * 0.26);
-      const melonX = w * 0.5 + shiftX;
-      const melonY = groundY - 12 * scale;
-      const leftX = match.winner === 2 ? w * 0.5 - 12 * scale : w * 0.23 + shiftX * 0.48;
-      const rightX = match.winner === 1 ? w * 0.5 + 12 * scale : w * 0.77 + shiftX * 0.48;
-
-      if (!match.winner) {
-        const anim = appState.pullAnim.get(match.id) || { p1: 0, p2: 0 };
-        const vib = (now - anim.p1 < 220 || now - anim.p2 < 220) ? Math.sin(t * 55) * 2.5 : 0;
-        ctx.strokeStyle = "#6e471b";
-        ctx.lineWidth = 10 * scale;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(leftX + 18 * scale, groundY - 6 * scale);
-        ctx.quadraticCurveTo(melonX, groundY + (2 + vib) * scale, rightX - 18 * scale, groundY - 6 * scale);
-        ctx.stroke();
-        ctx.strokeStyle = "#e0b065";
-        ctx.lineWidth = 5 * scale;
-        ctx.setLineDash([10 * scale, 6 * scale]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      if (match.winner === 1) {
-        drawWatermelon(ctx, leftX, groundY - 68 * scale - Math.abs(Math.sin(t * 7)) * 12, 26 * scale, Math.sin(t * 6) * 0.12);
-      } else if (match.winner === 2) {
-        drawWatermelon(ctx, rightX, groundY - 68 * scale - Math.abs(Math.sin(t * 7)) * 12, 26 * scale, Math.sin(t * 6) * 0.12);
-      } else {
-        drawWatermelon(ctx, melonX, melonY, 28 * scale, (vis.smoothPos / 100) * 0.35);
-      }
-
+      // Raccoons
       const anim = appState.pullAnim.get(match.id) || { p1: 0, p2: 0 };
+      const now = performance.now();
 
       drawRaccoon(ctx, leftX, groundY - 8 * scale, scale, 1, "#d93829", {
         t,
         straining: now - anim.p1 < 300 || vis.smoothPos > 25,
-        stunned: now < (match.stun1 || 0),
-        boosted: now < (match.boost1 || 0),
         celebrating: match.winner === 1,
         splashed: match.winner === 2,
-        isTeacher: Boolean(match.p1.isTeacher)
+        isTeacher: Boolean(match.p1 && match.p1.isTeacher)
       });
 
       drawRaccoon(ctx, rightX, groundY - 8 * scale, scale, -1, "#2a75cf", {
         t,
         straining: now - anim.p2 < 300 || vis.smoothPos < -25,
-        stunned: now < (match.stun2 || 0),
-        boosted: now < (match.boost2 || 0),
         celebrating: match.winner === 2,
         splashed: match.winner === 1,
-        isTeacher: Boolean(match.p2.isTeacher)
+        isTeacher: Boolean(match.p2 && match.p2.isTeacher)
       });
 
       // Player wooden nameplates
-      drawWoodenNameTag(ctx, leftX, groundY + 28 * scale, match.p1.name, scale, "#962a1f");
-      drawWoodenNameTag(ctx, rightX, groundY + 28 * scale, match.p2.name, scale, "#1e5694");
-
-      // Draw active bonuses
-      if (!match.winner && Array.isArray(match.bonuses)) {
-        const br = Math.max(16, Math.min(w, h) * 0.068);
-        match.bonuses.forEach((b) => {
-          drawBonus(ctx, b.x * w, b.y * h, b.type, t, br);
-        });
-      }
+      drawWoodenNameTag(ctx, leftX, groundY + 28 * scale, (match.p1 && match.p1.name) || "", scale, "#962a1f");
+      drawWoodenNameTag(ctx, rightX, groundY + 28 * scale, (match.p2 && match.p2.name) || "", scale, "#1e5694");
 
       // Render FX particles
       for (let i = vis.fx.length - 1; i >= 0; i--) {
         const p = vis.fx[i];
-        p.x += p.vx * 0.03;
-        p.y += p.vy * 0.03;
-        p.vy += 0.008;
-        p.rot += p.vrot;
-        p.life -= 0.022;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.00055;
+        p.life -= p.decay;
         if (p.life <= 0) {
           vis.fx.splice(i, 1);
           continue;
@@ -2207,26 +1823,18 @@
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.translate(p.x * w, p.y * h);
-        ctx.rotate(p.rot);
-
+        ctx.rotate(p.rot + (1 - p.life) * 4);
         if (p.kind === "melon") {
-          const s = p.size * 1.4 * scale;
-          ctx.fillStyle = "#2b7a24";
+          ctx.fillStyle = "#e84855";
           ctx.beginPath();
-          ctx.arc(0, 0, s, 0, Math.PI);
-          ctx.closePath();
+          ctx.arc(0, 0, p.size * scale, 0, Math.PI);
           ctx.fill();
-          ctx.fillStyle = "#ff4d5a";
-          ctx.beginPath();
-          ctx.arc(0, 0, s * 0.78, 0, Math.PI);
-          ctx.closePath();
-          ctx.fill();
+          ctx.strokeStyle = "#2b7a25";
+          ctx.lineWidth = Math.max(2, 2.5 * scale);
+          ctx.stroke();
         } else {
           ctx.fillStyle =
-            p.kind === "chili" ? "#ff661a" :
             p.kind === "mud" ? "#5c3b1e" :
-            p.kind === "acorn" ? "#ffd24c" :
-            p.kind === "banana" ? "#ffe94d" :
             p.kind === "confetti" ? (i % 2 === 0 ? "#ffd942" : "#ff6b8b") :
             "#d9e6b5";
           fillCircle(ctx, 0, 0, p.size * scale);
@@ -2237,76 +1845,123 @@
       ctx.restore();
     }
 
-    function renderWaitingClearing(t) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      if (bgCanvas.width !== Math.round(w * dpr) || bgCanvas.height !== Math.round(h * dpr)) {
-        bgCanvas.width = Math.round(w * dpr);
-        bgCanvas.height = Math.round(h * dpr);
+    function renderLobbyRaccoons(ctx, w, h, t) {
+      const playersMap = appState.gameState.players || {};
+      const list = Object.values(playersMap);
+
+      // If student hasn't connected to teacher yet, still show themselves on the meadow
+      if (appState.joined && !appState.isTeacher && !playersMap[appState.myId]) {
+        list.push({
+          id: appState.myId,
+          name: appState.myName,
+          color: appState.myColor
+        });
       }
 
-      bgCtx.save();
-      bgCtx.scale(dpr, dpr);
-      const theme = THEMES[appState.gameState.themeIndex % THEMES.length];
-      drawNatureScene(bgCtx, w, h, theme, t);
+      if (list.length === 0) return;
 
-      const matches = appState.gameState.matches || [];
-      const inGame = (appState.isTeacher || appState.teacherOnline) && appState.gameState.status === "playing" && matches.length > 0;
+      const scale = Math.min(1.05, Math.max(0.65, w / Math.max(900, list.length * 145)));
+      const cols = Math.min(list.length, Math.max(2, Math.floor((w * 0.84) / (135 * scale))));
+      const rows = Math.ceil(list.length / cols);
 
-      if (!inGame) {
-        let list = [];
-        if (appState.isTeacher || appState.teacherOnline) {
-          list = Object.values(appState.gameState.players || {});
-        } else if (appState.joined && !appState.isTeacher) {
-          // Offline student sees their own raccoon waiting on the meadow
-          list = [{ id: appState.myId, name: appState.myName, color: "#d93829" }];
-        }
+      list.forEach((p, idx) => {
+        const row = Math.floor(idx / cols);
+        const col = idx % cols;
+        const rowCount = row === rows - 1 ? list.length - row * cols : cols;
+        const spacingX = Math.min(165 * scale, (w * 0.84) / Math.max(1, rowCount));
+        const startX = w * 0.5 - ((rowCount - 1) * spacingX) / 2;
+        const x = startX + col * spacingX;
+        const baseY = h * 0.72 + (row - (rows - 1) / 2) * (105 * scale);
+        const facing = col % 2 === 0 ? 1 : -1;
 
-        const count = list.length;
-        if (count > 0) {
-          const cols = Math.min(count, 6);
-          const rows = Math.ceil(count / cols);
-          list.forEach((student, idx) => {
-            const col = idx % cols;
-            const row = Math.floor(idx / cols);
-            const spacingX = w / (cols + 1);
-            const bounce = Math.abs(Math.sin(t * 2.6 + idx * 1.1)) * 8;
-            const x = spacingX * (col + 1);
-            const y = h * (0.64 + (row / Math.max(1, rows)) * 0.2) - bounce;
-            const scale = Math.max(0.55, Math.min(0.95, w / 1100));
-
-            drawRaccoon(bgCtx, x, y, scale, col % 2 === 0 ? 1 : -1, student.color || "#d93829", {
-              t: t + idx * 0.7
-            });
-            drawWoodenNameTag(bgCtx, x, y + 36 * scale + bounce * 0.5, student.name, scale, "#6d3e1b");
-          });
-        }
-      }
-
-      bgCtx.restore();
+        drawRaccoon(ctx, x, baseY, scale, facing, p.color || BANDANA_COLORS[idx % BANDANA_COLORS.length], {
+          t: t + idx * 0.6,
+          straining: false,
+          celebrating: false,
+          splashed: false,
+          isTeacher: false
+        });
+        drawWoodenNameTag(ctx, x, baseY + 26 * scale, p.name, scale, "#6b3b18");
+      });
     }
 
-    function animate(nowMs) {
-      const t = nowMs * 0.001;
-      const theme = THEMES[appState.gameState.themeIndex % THEMES.length];
+    /* =====================================================================
+       10. MAIN ANIMATION LOOP & EVENT BINDINGS
+       ===================================================================== */
+    function resizeBgCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      bgCanvas.width = Math.round(window.innerWidth * dpr);
+      bgCanvas.height = Math.round(window.innerHeight * dpr);
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
-      renderWaitingClearing(t);
+    window.addEventListener("resize", resizeBgCanvas);
 
-      const cards = arenasGrid.querySelectorAll(".arena-card");
-      cards.forEach((card) => {
-        const matchId = card.dataset.matchId;
-        const match = (appState.gameState.matches || []).find((m) => m.id === matchId);
-        const canvas = card.querySelector("canvas");
-        if (match && canvas) {
-          renderDuelArena(canvas, match, theme, t);
-        }
-      });
+    function animate(ts) {
+      const t = (ts || 0) * 0.001;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const theme = THEMES[appState.gameState.themeIndex % THEMES.length] || THEMES[0];
+
+      drawBackgroundScene(bgCtx, w, h, theme, t);
+
+      const matches = appState.gameState.matches || [];
+      const isPlaying = appState.gameState.status === "playing" && matches.length > 0;
+
+      if (!isPlaying) {
+        renderLobbyRaccoons(bgCtx, w, h, t);
+      } else {
+        matches.forEach((match) => {
+          const canvas = arenaCanvases.get(match.id);
+          if (canvas) renderDuelArena(canvas, match, theme, t);
+        });
+      }
 
       requestAnimationFrame(animate);
     }
 
+    // Entry Form Submit
+    entryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawName = (nameInput.value || "").trim();
+      if (!rawName) return;
+
+      sfx.ensure();
+      sfx.playWoodClick();
+
+      appState.myName = rawName;
+      appState.isTeacher = rawName.toLowerCase() === "вчитель";
+      appState.joined = true;
+
+      entryOverlay.classList.add("hidden");
+
+      if (appState.isTeacher) {
+        startTeacherHost();
+      } else {
+        startStudentClient();
+      }
+
+      renderUI();
+    });
+
+    // Teacher Buttons
+    btnShuffle.addEventListener("click", shuffleAndStart);
+    btnReplay.addEventListener("click", replaySamePairs);
+    btnNext.addEventListener("click", nextTheme);
+    btnExit.addEventListener("click", exitTeacher);
+
+    // Mute Toggle
+    btnMute.addEventListener("click", () => {
+      sfx.muted = !sfx.muted;
+      iconSoundOn.style.display = sfx.muted ? "none" : "block";
+      iconSoundOff.style.display = sfx.muted ? "block" : "none";
+      if (!sfx.muted) sfx.playWoodClick();
+    });
+
+    // Start loop on window load
     window.onload = function () {
+      resizeBgCanvas();
+      nameInput.focus();
       requestAnimationFrame(animate);
     };
   </script>
